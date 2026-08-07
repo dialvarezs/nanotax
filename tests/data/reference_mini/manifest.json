@@ -1,0 +1,12 @@
+{
+  "preset": "genbank",
+  "assigner": "mmseqs2",
+  "gene": "16S",
+  "scheme": "ncbi+groups",
+  "db_dir": "mini_db",
+  "version": "40 sequences drawn from NCBI 16S, for tests",
+  "origin": "built",
+  "pipeline_version": "1.0.0dev",
+  "taxon_groups_bundled": true,
+  "taxon_groups": {}
+}

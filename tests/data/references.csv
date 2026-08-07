@@ -1,2 +1,2 @@
 assigner,name,preset,path
-mmseqs2,mmseqs-local,genbank,reference_by_path
+mmseqs2,mmseqs-mini,genbank,reference_mini

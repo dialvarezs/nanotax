@@ -1,0 +1,64 @@
+nextflow_pipeline {
+
+    name "Taxonomic assignment"
+    script "../main.nf"
+    tag "pipeline"
+
+    // Stubbed: what is under test is the fan-out and the joins around it, not that MMseqs2
+    // still aligns. That an assignment conforms is asserted on real output by
+    // CHECK_ASSIGNMENT, which runs in every real run rather than only here.
+    test("searches once per sample per assignment, and standardises once per assignment") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                references = "$projectDir/tests/data/references_mmseqs.csv"
+                min_reads  = 0
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def ran = workflow.trace.tasks().collect { it.name }
+
+            // Four samples, one plan row: four searches. The call this replaces paired the
+            // reference against the reads by position and so ran exactly once.
+            assert ran.count { it.contains('MMSEQS_EASYSEARCH') } == 4
+
+            // and one standardisation holding all four
+            assert ran.count { it.contains('STANDARDISE_MMSEQS2') } == 1
+            assert ran.any { it.contains('CHECK_ASSIGNMENT') }
+        }
+    }
+
+    test("refuses a reference that carries no taxonomy to build lineages from") {
+
+        options "-stub"
+
+        setup {
+            // A reference handed over by path, holding a database and nothing that says
+            // what its identifiers mean
+            def entry = new File("$outputDir/handed-over")
+            entry.mkdirs()
+            new File(entry, "index.dbtype").text = "stub\n"
+            new File("$outputDir/plan.csv").text =
+                "assigner,name,preset,path\nmmseqs2,handed-over,genbank,$outputDir/handed-over\n"
+        }
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                references = "$outputDir/plan.csv"
+                min_reads  = 0
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.join("\n").contains("carries no lineages.tsv")
+        }
+    }
+}

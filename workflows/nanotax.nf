@@ -9,6 +9,7 @@ include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { BASECALLING            } from '../subworkflows/local/basecalling/main'
 include { PREPARE_REFERENCES     } from '../subworkflows/local/prepare_references/main'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control/main'
+include { TAXONOMIC_ASSIGNMENT   } from '../subworkflows/local/taxonomic_assignment/main'
 
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -35,6 +36,8 @@ workflow NANOTAX {
     min_reads                   // integer: depth below which a sample is excluded
     reference_cache             //    path: references built by an earlier run, or null
     taxon_groups                //    path: the taxon group table
+    min_identity                //   float: identity floor for an alignment to be considered
+    bitscore_margin             //   float: how far below the best bitscore a hit still counts
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -65,6 +68,24 @@ workflow NANOTAX {
     // References: a path in the plan wins, then the cache, then it is built
     //
     PREPARE_REFERENCES(ch_plan, reference_cache, taxon_groups)
+
+    //
+    // Assignment, and the check that what came out is the shape everything downstream reads
+    //
+    def ch_depths = QUALITY_CONTROL.out.depth.collectFile(
+        name: 'depth.tsv',
+        seed: "sample\tmarker\treads\tanalysed\tkept\n",
+        sort: true,
+    )
+
+    TAXONOMIC_ASSIGNMENT(
+        QUALITY_CONTROL.out.reads,
+        PREPARE_REFERENCES.out.references,
+        ch_depths,
+        ch_metadata.map { rows -> rows ? file(params.metadata) : [] },
+        min_identity,
+        bitscore_margin,
+    )
 
     ch_multiqc_files = QUALITY_CONTROL.out.reports
 
@@ -125,7 +146,7 @@ workflow NANOTAX {
     )
 
     emit:
-    references = PREPARE_REFERENCES.out.references
+    assignments = TAXONOMIC_ASSIGNMENT.out.assignments
     databases  = PREPARE_REFERENCES.out.published
     provenance = PREPARE_REFERENCES.out.provenance.collectFile(
         name: 'references.tsv',
@@ -134,11 +155,7 @@ workflow NANOTAX {
     )
     qc_reads   = QUALITY_CONTROL.out.reads
     qc_reports = QUALITY_CONTROL.out.reports
-    qc_depth   = QUALITY_CONTROL.out.depth.collectFile(
-        name: 'depth.tsv',
-        seed: "sample\tmarker\treads\tanalysed\tkept\n",
-        sort: true,
-    )
+    qc_depth   = ch_depths
     multiqc    = MULTIQC.out.report.map { _meta, report -> report }
     versions   = ch_collated_versions
 }

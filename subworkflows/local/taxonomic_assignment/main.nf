@@ -1,42 +1,83 @@
-include { EMU_ABUNDANCE     } from '../../../modules/nf-core/emu/abundance/main'
-include { MMSEQS_EASYSEARCH } from '../../../modules/nf-core/mmseqs/easysearch/main'
-include { MMSEQS_SUMMARISE  } from '../../../modules/local/mmseqs_summarise/main'
+include { MMSEQS_EASYSEARCH    } from '../../../modules/nf-core/mmseqs/easysearch/main'
+
+include { CHECK_ASSIGNMENT     } from '../../../modules/local/check_assignment/main'
+include { STANDARDISE_MMSEQS2  } from '../../../modules/local/standardise_mmseqs2/main'
 
 workflow TAXONOMIC_ASSIGNMENT {
     take:
     ch_reads // channel: [ val(meta), path(fastq) ]
-    ch_emu_db
-    ch_mmseqs2_db
-    val_skip_emu
-    val_skip_mmseqs2
-    val_min_alignment_length
-    val_min_identity
+    ch_references // channel: [ val(row), path(db), path(manifest), path(lineages) ]
+    ch_depths // channel: path(depth.tsv)
+    ch_metadata // channel: path(metadata) or an empty list
+    min_identity // float:   identity floor for an alignment to be considered
+    bitscore_margin // float: how far below the best bitscore a hit still counts
 
     main:
-    /*
-     * EMU
-     */
-    if (!val_skip_emu) {
-        EMU_ABUNDANCE(ch_reads, ch_emu_db.map { _meta, file -> file })
+
+    // Standardisation writes a lineage with an identifier at every rank, and no MMseqs2
+    // output carries one, so the reference has to. Said here rather than letting the task
+    // fail on a missing argument.
+    ch_references.filter { _row, _db, _manifest, lineages -> !lineages }.subscribe { row, _db, _m, _l ->
+        error(
+            "The reference behind '${row.assignment}' carries no lineages.tsv, so there is nothing to build a taxonomy from. " +
+            "A reference built by this pipeline has one; a cached or hand-supplied one from before it did needs rebuilding."
+        )
     }
 
-    /*
-     * MMseqs2
-     */
-    if (!val_skip_mmseqs2) {
-        MMSEQS_EASYSEARCH(ch_reads, ch_mmseqs2_db)
+    // The cross product of a marker's samples with the plan rows serving it, joined on the
+    // marker rather than paired by position — which is what made the previous call run
+    // exactly once however many samples there were. See ADR 0007.
+    def ch_searches = ch_reads
+        .map { meta, fastq -> [meta.marker, meta, fastq] }
+        .combine(
+            ch_references.map { row, db, manifest, lineages -> [row.marker, row, db, manifest, lineages] },
+            by: 0,
+        )
+        .multiMap { _marker, meta, fastq, row, db, _manifest, _lineages ->
+            def assigned = meta + [
+                id: "${meta.id}__${row.assignment}".toString(),
+                assignment: row.assignment,
+                assigner: row.assigner,
+            ]
+            reads: [assigned, fastq]
+            db: [assigned, db]
+        }
 
-        MMSEQS_SUMMARISE(MMSEQS_EASYSEARCH.out.tsv, val_min_identity, val_min_alignment_length)
-    }
+    MMSEQS_EASYSEARCH(ch_searches.reads, ch_searches.db)
 
-    // // Taxonomic assignment
-    // MMSEQS_EASYSEARCH(ch_input_tax,MMSEQS_CREATE16SDB.out.path_db)
-    // ch_versions = ch_versions.mix(MMSEQS_EASYSEARCH.out.versions.first())
+    // Back to one task per assignment, holding every sample of it. Sorted so that the group
+    // hashes the same way twice and -resume survives.
+    def ch_by_assignment = MMSEQS_EASYSEARCH.out.tsv
+        .map { meta, tsv -> [meta.assignment, tsv] }
+        .groupTuple(sort: { tsv -> tsv.name })
+        .join(
+            ch_references.map { row, _db, manifest, lineages -> [row.assignment, row, manifest, lineages] }
+        )
+        .map { _assignment, hits, row, manifest, lineages ->
+            [assignmentMeta(row), hits, lineages, manifest]
+        }
 
-    // ch_mmseqs_output = MMSEQS_EASYSEARCH.out.tsv//.map{meta,tsv -> tsv}.collect()
-    // //ch_first_group = MMSEQS_EASYSEARCH.out.tsv.map{meta,tsv -> meta}.first()
-    // ch_groups_info = MMSEQS_EASYSEARCH.out.tsv.map{meta,tsv -> "${meta.id}:${meta.group}"}.collect()
-    // ch_samples = ch_samplesheet.map{meta,path-> "${meta.id}"}.collect()
-    // SUMMARY_MMSEQS(ch_mmseqs_output,ch_samples)
-    // MERGE_AND_GROUP_SAMPLES(SUMMARY_MMSEQS.out.summary_csv.collect())//, SUMMARY_MMSEQS.out.abundance_picrust.collect())
+    STANDARDISE_MMSEQS2(ch_by_assignment, ch_depths, ch_metadata, min_identity, bitscore_margin)
+
+    CHECK_ASSIGNMENT(STANDARDISE_MMSEQS2.out.assignment)
+
+    emit:
+    assignments = CHECK_ASSIGNMENT.out.assignment
+}
+
+//
+// What standardisation needs to know about the assignment it is writing. The rank ladder
+// and the scheme come from the reference, because they are properties of the taxonomy the
+// identifiers belong to rather than of the tool that searched it.
+//
+def assignmentMeta(row) {
+    return [
+        id: row.assignment,
+        assignment: row.assignment,
+        assigner: row.assigner,
+        marker: row.marker,
+        gene: row.gene,
+        scheme: row.reference.scheme,
+        ladder: row.ladder,
+    ]
 }

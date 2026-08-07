@@ -1,0 +1,182 @@
+taxon_id	parent_id	rank	taxon
+1	1	no rank	root
+2	131567	domain	Bacteria
+20	76892	genus	Phenylobacterium
+68	32033	genus	Lysobacter
+136	203692	order	Spirochaetales
+138	1643685	genus	Borrelia
+222	506	genus	Achromobacter
+356	28211	order	Hyphomicrobiales
+407	119045	genus	Methylobacterium
+506	80840	family	Alcaligenaceae
+976	68336	phylum	Bacteroidota
+1117	1798711	phylum	Cyanobacteriota
+1150	1301283	order	Oscillatoriales
+1224	3379134	phylum	Pseudomonadota
+1236	1224	class	Gammaproteobacteria
+1239	1783272	phylum	Bacillota
+1243	33958	genus	Leuconostoc
+1245	1243	species	Leuconostoc mesenteroides
+1297	3384194	phylum	Deinococcota
+1298	183710	genus	Deinococcus
+1385	91061	order	Caryophanales
+1406	44249	species	Paenibacillus polymyxa
+1760	201174	class	Actinomycetes
+1817	85025	genus	Nocardia
+1827	85025	genus	Rhodococcus
+1883	2062	genus	Streptomyces
+2062	85011	family	Streptomycetaceae
+2085	31969	order	Mycoplasmatales
+2092	2085	family	Mycoplasmataceae
+2093	2092	genus	Mycoplasma
+2157	131567	domain	Archaea
+2235	183963	order	Halobacteriales
+2735	203557	genus	Verrucomicrobium
+2736	2735	species	Verrucomicrobium spinosum
+13687	41297	genus	Sphingomonas
+28211	1224	class	Alphaproteobacteria
+28216	1224	class	Betaproteobacteria
+28890	3366610	phylum	Methanobacteriota
+29393	186828	genus	Dolosigranulum
+29547	3379134	phylum	Campylobacterota
+31969	544448	class	Mollicutes
+31989	204455	family	Paracoccaceae
+32033	135614	family	Lysobacteraceae
+33882	85023	genus	Microbacterium
+33958	186826	family	Lactobacillaceae
+33966	1245	subspecies	Leuconostoc mesenteroides subsp. dextranicum
+39956	407	species	Methylobacterium mesophilicum
+41297	204457	family	Sphingomonadaceae
+42418	53434	genus	Halanaerobacter
+44249	186822	genus	Paenibacillus
+46470	42418	species	Halanaerobacter lacunarum
+47466	138	species	Borrelia miyamotoi
+48461	203494	order	Verrucomicrobiales
+49546	200644	family	Flavobacteriaceae
+51363	2895509	species	Metamycoplasma auris
+53433	186801	order	Halanaerobiales
+53434	53433	family	Halobacteroidaceae
+68221	1883	species	Streptomyces inusitatus
+68336	1783270	clade	Bacteroidota/Chlorobiota group
+71655	1903410	genus	Brenneria
+71656	71655	species	Brenneria alni
+74030	2854170	genus	Roseovarius
+74201	1783257	phylum	Verrucomicrobiota
+76892	204458	family	Caulobacteraceae
+80840	28216	order	Burkholderiales
+84108	1643826	genus	Slackia
+84158	129577	species	Oceanimonas doudoroffii
+84642	135624	family	Aeromonadaceae
+84998	201174	class	Coriobacteriia
+85006	1760	order	Micrococcales
+85007	1760	order	Mycobacteriales
+85011	1760	order	Kitasatosporales
+85023	85006	family	Microbacteriaceae
+85025	85007	family	Nocardiaceae
+89966	1853232	genus	Hymenobacter
+89967	89966	species	Hymenobacter roseosalivarius
+91061	1239	class	Bacilli
+91347	1236	order	Enterobacterales
+112040	49546	genus	Zobellia
+117743	976	class	Flavobacteriia
+118964	188787	order	Deinococcales
+119045	356	family	Methylobacteriaceae
+129577	84642	genus	Oceanimonas
+131567	1	cellular root	cellular organisms
+135614	1236	order	Lysobacterales
+135624	1236	order	Aeromonadales
+143224	112040	species	Zobellia uliginosa
+171163	1963268	genus	Halosimplex
+183710	118964	family	Deinococcaceae
+183963	2290931	class	Halobacteria
+186801	1239	class	Clostridia
+186817	1385	family	Bacillaceae
+186822	1385	family	Paenibacillaceae
+186826	91061	order	Lactobacillales
+186828	186826	family	Carnobacteriaceae
+188787	1297	class	Deinococci
+200644	117743	order	Flavobacteriales
+201174	1783272	phylum	Actinomycetota
+202746	2771471	genus	Sulfurimonas
+203494	74201	class	Verrucomicrobiia
+203557	48461	family	Verrucomicrobiaceae
+203691	3379134	phylum	Spirochaetota
+203692	203691	class	Spirochaetia
+204455	28211	order	Rhodobacterales
+204457	28211	order	Sphingomonadales
+204458	28211	order	Caulobacterales
+208602	1817	species	Nocardia puris
+213849	3031852	order	Campylobacterales
+217203	222	species	Achromobacter spanius
+240016	2736	strain	Verrucomicrobium spinosum DSM 4136 = JCM 18804
+284016	20	species	Phenylobacterium zucineum
+292691	49546	genus	Christiangramia
+310783	1298	species	Deinococcus deserti
+323449	1853232	genus	Pontibacter
+334542	2840174	species	Rhodococcus qingshengii
+356660	663242	species	Albimonas donghaensis
+357278	2767886	species	Levilactobacillus parabrevis
+363870	2837504	species	Heyndrickxia ginsengihumi
+450367	2675229	species	Peribacillus frigoritolerans
+450851	284016	strain	Phenylobacterium zucineum HLK1
+525886	2093	species	Mycoplasma hafezii
+544448	1783272	phylum	Mycoplasmatota
+546414	310783	strain	Deinococcus deserti VCD115
+626934	84108	species	Slackia piriformis
+645990	89967	strain	Hymenobacter roseosalivarius DSM 11622
+653931	13687	species	Sphingomonas alpina
+663242	31989	genus	Albimonas
+742818	626934	strain	Slackia piriformis YIT 12062
+768503	976	class	Cytophagia
+768507	768503	order	Cytophagales
+887462	1883	species	Streptomyces brevispora
+1141874	1883	species	Streptomyces hoynatensis
+1301283	3028117	subclass	Oscillatoriophycideae
+1303681	334542	strain	Rhodococcus qingshengii JCM 15477
+1341549	1920247	species	Ampullimonas aquatilis
+1643685	136	family	Borreliaceae
+1643822	84998	order	Eggerthellales
+1643826	1643822	family	Eggerthellaceae
+1710538	171163	species	Halosimplex salinum
+1716141	1883	species	Streptomyces jeddahensis
+1743261	68	species	Lysobacter terricola
+1749037	33882	species	Microbacterium zeae
+1783257	3379134	clade	PVC group
+1783270	3379134	clade	FCB group
+1783272	2	kingdom	Bacillati
+1798711	1783272	clade	Cyanobacteriota/Melainabacteria group
+1853232	768507	family	Hymenobacteraceae
+1890505	3028117	order	Chroococcidiopsidales
+1892252	1150	family	Microcoleaceae
+1903410	91347	family	Pectobacteriaceae
+1903411	91347	family	Yersiniaceae
+1920247	506	genus	Ampullimonas
+1963268	2235	family	Haloarculaceae
+2022336	74030	species	Roseovarius ramblicola
+2060067	2716544	species	Chimaeribacter californicus
+2202828	407	species	Methylobacterium radiodurans
+2290931	28890	clade	Stenosarchaea group
+2590021	202746	species	Sulfurimonas xiamenensis
+2675229	186817	genus	Peribacillus
+2716544	1903411	genus	Chimaeribacter
+2767886	33958	genus	Levilactobacillus
+2771471	213849	family	Sulfurimonadaceae
+2790996	544448	order	Mycoplasmoidales
+2837504	186817	genus	Heyndrickxia
+2840174	1827	species group	Rhodococcus erythropolis group
+2854170	204455	family	Roseobacteraceae
+2884071	1890505	no rank	Chroococcidiopsidales incertae sedis
+2884072	2884071	genus	Pseudocyanosarcina
+2884077	2884072	species	Pseudocyanosarcina phycocyania
+2895509	2895623	genus	Metamycoplasma
+2895623	2790996	family	Metamycoplasmataceae
+2969680	1892252	genus	Microcoleusiopsis
+2969681	2969680	species	Microcoleusiopsis ganfuensis
+3028117	1117	class	Cyanophyceae
+3031852	29547	class	Epsilonproteobacteria
+3063328	323449	species	Pontibacter coccineus
+3073267	292691	species	Christiangramia sediminicola
+3110288	29393	species	Dolosigranulum savutiense
+3366610	2157	kingdom	Methanobacteriati
+3379134	2	kingdom	Pseudomonadati
+3384194	2	kingdom	Thermotogati

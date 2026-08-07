@@ -5,17 +5,31 @@
                 "FASTQC": {
                     "fastqc": "0.12.1"
                 },
+                "MMSEQS_EASYSEARCH": {
+                    "mmseqs": "18.8cc5c"
+                },
                 "NANOQ_FILTER": {
                     "nanoq": "0.10.0"
                 },
                 "SEQKIT_STATS": {
                     "seqkit": "2.13.0"
                 },
+                "STANDARDISE_MMSEQS2": {
+                    "python": "3.14.6"
+                },
                 "Workflow": {
                     "catg-umag/nanotax": "v1.0.0dev"
                 }
             },
             [
+                "assignments",
+                "assignments/16S-V1V9",
+                "assignments/16S-V1V9/mmseqs-mini",
+                "assignments/16S-V1V9/mmseqs-mini/abundance.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/assignment.json",
+                "assignments/16S-V1V9/mmseqs-mini/coverage.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/samples.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/taxonomy.tsv",
                 "multiqc",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
@@ -48,7 +62,12 @@
                 "qc/reports/P4_16S-V1V9_raw_fastqc.zip"
             ],
             [
-                "references.tsv:md5,00a408c2f375f8bd3c2d48f23d98f461",
+                "abundance.tsv:md5,0a0df5e10354890d225a72fc30091d87",
+                "assignment.json:md5,0e6788b83a31a3a7db1eafede79c4cd2",
+                "coverage.tsv:md5,c922355cb74322799baa29a7da35f52c",
+                "samples.tsv:md5,50e0464f423ba7f6bc39bef340ce68c6",
+                "taxonomy.tsv:md5,20532bd1eae8ed57ca68b3944985f900",
+                "references.tsv:md5,9e0e8f772cf8435dccb281bb6c1b6324",
                 "depth.tsv:md5,091ecbae959dd378a42916feaf6812fc",
                 "P1_16S-V1V9_filtered.fastq.gz:md5,f37ffbf0f55d25bab31eedb68df3c63e",
                 "P2_16S-V1V9_filtered.fastq.gz:md5,c8409933bb553edbb7a91750f035d5b9",
@@ -64,7 +83,7 @@
                 "P4_16S-V1V9_filtered.stats:md5,e215e609004d7f3a649c2256f5db68de"
             ]
         ],
-        "timestamp": "2026-08-07T11:50:03.92907378",
+        "timestamp": "2026-08-07T13:57:36.887765848",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

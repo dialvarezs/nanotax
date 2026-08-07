@@ -24,8 +24,8 @@ nextflow_pipeline {
             // not empty and that the reference reached the assignment that asked for it.
             def rows = path("$outputDir/pipeline_info/references.tsv").readLines()
             assert rows.size() == 2
-            assert rows[1].startsWith('mmseqs-local\tmmseqs2\tgenbank\t')
-            assert rows[1].endsWith('\tpath\thand-built for tests')
+            assert rows[1].startsWith('mmseqs-mini\tmmseqs2\tgenbank\t')
+            assert rows[1].contains('\tpath\t')
         }
     }
 
@@ -54,11 +54,15 @@ nextflow_pipeline {
             // drift out of step with the pipeline it is meant to match.
             def version = (new File("$projectDir/nextflow.config").text =~ /\n\s+version\s*=\s*'([^']+)'/)[0][1]
             def entry = new File("$outputDir/cache/mmseqs2/genbank")
-            new File(entry, "db").mkdirs()
-            new File(entry, "db/index.dbtype").text = "stub\n"
+            entry.mkdirs()
+            // A real reference, so that a hit actually searches it
+            ["mini_db", "lineages.tsv"].each { name ->
+                new ProcessBuilder("cp", "-r", "$projectDir/tests/data/reference_mini/${name}", entry.path)
+                    .start().waitFor()
+            }
             new File(entry, "manifest.json").text = """
                 {"assigner": "mmseqs2", "preset": "genbank", "gene": "16S",
-                 "scheme": "ncbi+groups", "db_dir": "db", "version": "last-updated 2026-08-01",
+                 "scheme": "ncbi+groups", "db_dir": "mini_db", "version": "last-updated 2026-08-01",
                  "pipeline_version": "${version}", "taxon_groups_bundled": true}
             """.stripIndent()
         }

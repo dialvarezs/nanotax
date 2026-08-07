@@ -37,6 +37,16 @@ params {
     // Reads after quality control below which a sample is excluded
     min_reads: Integer = 5000
 
+    // Identity an alignment must reach to be considered at all. Measured on this dataset:
+    // 0.85 resolves more reads to species than 0.80 *and* leaves fewer stuck at class, so
+    // it is not merely the finer choice
+    mmseqs2_min_identity: Float = 0.85
+
+    // How far below a read's best bitscore a hit still enters its common ancestor. Tighter
+    // is finer, with no inflection in the data: a confidence dial, not a measured optimum.
+    // 1% is roughly "indistinguishable given nanopore error rates"
+    mmseqs2_bitscore_margin: Float = 0.01
+
     // Amplicon geometry: marker, gene, min_length, max_length, min_qscore
     markers: Path = "${projectDir}/assets/markers.csv"
 
@@ -108,6 +118,8 @@ workflow {
         params.min_reads,
         params.reference_cache,
         params.taxon_groups,
+        params.mmseqs2_min_identity,
+        params.mmseqs2_bitscore_margin,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -124,6 +136,7 @@ workflow {
     )
 
     publish:
+    assignments = NANOTAX.out.assignments
     databases  = NANOTAX.out.databases
     provenance = NANOTAX.out.provenance
     qc_reads   = NANOTAX.out.qc_reads
@@ -147,6 +160,11 @@ output {
     databases {
         path { meta, _files -> "databases/${meta.assigner}/${meta.preset}" }
         mode 'copy'
+    }
+
+    // One directory per assignment, the shape every downstream analysis reads
+    assignments {
+        path { meta, _dir -> "assignments/${meta.marker}" }
     }
 
     // Which reference each assignment rests on, and where it came from
