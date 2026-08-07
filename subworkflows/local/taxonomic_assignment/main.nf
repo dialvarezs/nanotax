@@ -14,10 +14,12 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     main:
 
+    def ch_mmseqs = ch_references.filter { row, _db, _manifest, _lineages -> row.assigner == 'mmseqs2' }
+
     // Standardisation writes a lineage with an identifier at every rank, and no MMseqs2
     // output carries one, so the reference has to. Said here rather than letting the task
     // fail on a missing argument.
-    ch_references.filter { _row, _db, _manifest, lineages -> !lineages }.subscribe { row, _db, _m, _l ->
+    ch_mmseqs.filter { _row, _db, _manifest, lineages -> !lineages }.subscribe { row, _db, _m, _l ->
         error(
             "The reference behind '${row.assignment}' carries no lineages.tsv, so there is nothing to build a taxonomy from. " +
             "A reference built by this pipeline has one; a cached or hand-supplied one from before it did needs rebuilding."
@@ -30,7 +32,7 @@ workflow TAXONOMIC_ASSIGNMENT {
     def ch_searches = ch_reads
         .map { meta, fastq -> [meta.marker, meta, fastq] }
         .combine(
-            ch_references.map { row, db, manifest, lineages -> [row.marker, row, db, manifest, lineages] },
+            ch_mmseqs.map { row, db, manifest, lineages -> [row.marker, row, db, manifest, lineages] },
             by: 0,
         )
         .multiMap { _marker, meta, fastq, row, db, _manifest, _lineages ->
@@ -47,19 +49,22 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     // Back to one task per assignment, holding every sample of it. Sorted so that the group
     // hashes the same way twice and -resume survives.
+    // Keyed by marker as well as assignment: one plan row expands to every marker serving
+    // its gene under the same name, and those are separate assignments that publish to
+    // separate directories. Grouping on the name alone would pool two markers' reads.
     def ch_by_assignment = MMSEQS_EASYSEARCH.out.tsv
-        .map { meta, tsv -> [meta.assignment, tsv] }
-        .groupTuple(sort: { tsv -> tsv.name })
+        .map { meta, tsv -> [[meta.marker, meta.assignment], tsv] }
+        .groupTuple(sort: true)
         .join(
-            ch_references.map { row, _db, manifest, lineages -> [row.assignment, row, manifest, lineages] }
+            ch_mmseqs.map { row, _db, manifest, lineages -> [[row.marker, row.assignment], row, manifest, lineages] }
         )
-        .map { _assignment, hits, row, manifest, lineages ->
+        .map { _key, hits, row, manifest, lineages ->
             [assignmentMeta(row), hits, lineages, manifest]
         }
 
     STANDARDISE_MMSEQS2(ch_by_assignment, ch_depths, ch_metadata, min_identity, bitscore_margin)
 
-    CHECK_ASSIGNMENT(STANDARDISE_MMSEQS2.out.assignment)
+    CHECK_ASSIGNMENT(STANDARDISE_MMSEQS2.out.assignment, ch_depths)
 
     emit:
     assignments = CHECK_ASSIGNMENT.out.assignment

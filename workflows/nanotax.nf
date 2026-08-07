@@ -72,17 +72,16 @@ workflow NANOTAX {
     //
     // Assignment, and the check that what came out is the shape everything downstream reads
     //
-    def ch_depths = QUALITY_CONTROL.out.depth.collectFile(
-        name: 'depth.tsv',
-        seed: "sample\tmarker\treads\tanalysed\tkept\n",
-        sort: true,
-    )
+    // .first() makes it a value channel; as a queue it would pair with only one assignment
+    def ch_depths = QUALITY_CONTROL.out.depth
+        .collectFile(name: 'depth.tsv', seed: "sample\tmarker\treads\tanalysed\tkept\n", sort: true)
+        .first()
 
     TAXONOMIC_ASSIGNMENT(
         QUALITY_CONTROL.out.reads,
         PREPARE_REFERENCES.out.references,
         ch_depths,
-        ch_metadata.map { rows -> rows ? file(params.metadata) : [] },
+        ch_metadata.map { rows -> rows ? file(params.metadata) : [] }.first(),
         min_identity,
         bitscore_margin,
     )

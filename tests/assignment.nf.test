@@ -34,6 +34,47 @@ nextflow_pipeline {
         }
     }
 
+    // A run with two plan rows is what caught the depth table being a queue channel: paired
+    // positionally against the assignments, it standardised exactly one of them.
+    test("standardises every assignment, not only the first") {
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                references = "$projectDir/tests/data/references_two.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert path("$outputDir/assignments/16S-V1V9").list().size() == 2
+            ['mmseqs-one', 'mmseqs-two'].each { name ->
+                assert path("$outputDir/assignments/16S-V1V9/${name}/abundance.tsv").exists()
+            }
+        }
+    }
+
+    // One plan row expands to every marker serving its gene, and those are separate
+    // assignments publishing to separate directories — not one pool of both markers' reads.
+    test("keeps the markers of one plan row apart") {
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                input      = "$projectDir/tests/data/samplesheet_two_markers.csv"
+                markers    = "$projectDir/tests/data/markers_two.csv"
+                references = "$projectDir/tests/data/references_shared.csv"
+                min_reads  = 1
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert path("$outputDir/assignments/16S-V1V9/mmseqs-shared/abundance.tsv").exists()
+            assert path("$outputDir/assignments/16S-V4/mmseqs-shared/abundance.tsv").exists()
+        }
+    }
+
     test("refuses a reference that carries no taxonomy to build lineages from") {
 
         options "-stub"

@@ -9,6 +9,7 @@ process CHECK_ASSIGNMENT {
 
     input:
     tuple val(meta), path(assignment)
+    path depths
 
     output:
     tuple val(meta), path(assignment), emit: assignment
@@ -21,7 +22,7 @@ process CHECK_ASSIGNMENT {
     // eventually write this shape, and a divergence should stop the run that produced it
     // rather than be found later by whoever reads the tables.
     """
-    check_assignment.py ${assignment}
+    check_assignment.py ${assignment} --depths ${depths}
     """
 
     stub:

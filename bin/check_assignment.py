@@ -38,6 +38,7 @@ def main():
 
     check_features_agree(abundance, taxonomy, problems)
     check_samples_agree(samples, coverage, described, problems)
+    check_columns_sum_to_depth(abundance, samples, args.depths, identity, problems)
 
     if problems:
         print(f"{args.assignment} does not conform:", file=sys.stderr)
@@ -64,13 +65,22 @@ def read_identity(directory, problems):
         problems.append(f"assignment.json is not valid JSON: {exc}")
         return None
 
-    for field in ("assignment", "assigner", "marker", "gene", "scheme", "ladder"):
+    for field in ("assignment", "assigner", "marker", "gene", "scheme", "ladder", "pipeline_version"):
         if not identity.get(field):
             problems.append(f"assignment.json has no '{field}'")
     if not isinstance(identity.get("ladder"), list):
         problems.append("assignment.json's 'ladder' is not a list of rank names")
     if "reference" not in identity:
         problems.append("assignment.json does not embed the reference manifest")
+    for group, members in (identity.get("taxon_groups") or {}).items():
+        if not group.startswith("grp:"):
+            problems.append(f"assignment.json's taxon_groups is keyed by '{group}', not by a 'grp:' identifier")
+        if not isinstance(members, list):
+            problems.append(
+                f"assignment.json maps '{group}' to {members!r}. A group maps to the taxa it "
+                "stands for; the identifier the reference minted for it is internal to that "
+                "reference and moves whenever it is rebuilt."
+            )
     return identity
 
 
@@ -84,6 +94,8 @@ def read_abundance(directory, problems):
     samples = header[1:]
     if not samples:
         problems.append("abundance.tsv has no sample columns")
+    if samples != sorted(samples):
+        problems.append("abundance.tsv's sample columns are not ordered by name")
 
     abundance = {}
     for number, row in enumerate(rows, start=2):
@@ -204,7 +216,9 @@ def read_samples(directory, problems):
         return []
     if header[0] != "sample":
         problems.append(f"samples.tsv's first column is '{header[0]}', not 'sample'")
-    described = [row["sample"] for row in rows]
+    if not rows:
+        problems.append("samples.tsv has a header and no rows; every sample appears, with empty values if it has none")
+    described = [row.get("sample", "") for row in rows]
     if described != sorted(described):
         problems.append("samples.tsv is not sorted by sample")
     return described
@@ -254,8 +268,35 @@ def check_features_agree(abundance, taxonomy, problems):
         problems.append(f"'{feature}' has a lineage in taxonomy.tsv but no row in abundance.tsv")
 
 
+def check_columns_sum_to_depth(abundance, samples, depths_path, identity, problems):
+    """
+    The invariant the whole table rests on: a sample's column sums to the reads that survived
+    quality control, not to the reads that were assigned. Without it, proportions taken from
+    two assignments of one sample mean different things.
+    """
+    if not depths_path or not depths_path.exists() or identity is None:
+        return
+    depths = {}
+    with depths_path.open(newline="") as handle:
+        for row in csv.DictReader(handle, delimiter="\t"):
+            if row["marker"] == identity.get("marker") and row["kept"] == "yes":
+                depths[row["sample"]] = float(row["reads"])
+    for sample in samples:
+        if sample not in depths:
+            problems.append(f"abundance.tsv holds '{sample}', which quality control did not keep")
+            continue
+        total = sum(counts.get(sample) or 0.0 for counts in abundance.values())
+        if abs(total - depths[sample]) > 0.5:
+            problems.append(
+                f"'{sample}' sums to {total:.1f} and {depths[sample]:.0f} reads survived quality "
+                "control. Every read is either assigned to a feature or in 'unassigned'."
+            )
+
+
 def check_samples_agree(samples, coverage, described, problems):
-    if coverage["samples"] and coverage["samples"] != samples:
+    if not coverage["samples"]:
+        problems.append("coverage.tsv has no sample columns")
+    elif coverage["samples"] != samples:
         problems.append(
             f"coverage.tsv covers {coverage['samples']} and abundance.tsv holds {samples}"
         )
@@ -291,6 +332,7 @@ def parse_float(text):
 def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
+    parser.add_argument("--depths", type=Path, help="qc/depth.tsv, to check what a column sums to")
     return parser.parse_args()
 
 

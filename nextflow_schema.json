@@ -10,7 +10,9 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Which data to analyse, and which assignments to produce.",
-            "required": ["input"],
+            "required": [
+                "input"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -169,7 +171,14 @@
                     "default": "copy",
                     "description": "Method used to save pipeline results to output directory.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "email_on_fail": {
@@ -306,14 +315,53 @@
                     "fa_icon": "fas fa-users-cog"
                 }
             }
+        },
+        "assignment_options": {
+            "title": "Assignment options",
+            "type": "object",
+            "fa_icon": "fas fa-sitemap",
+            "description": "How MMseqs2 alignments become one taxon per read.",
+            "properties": {
+                "mmseqs2_min_identity": {
+                    "type": "number",
+                    "default": 0.85,
+                    "minimum": 0.0,
+                    "maximum": 1.0,
+                    "description": "Identity an alignment must reach to be considered. Measured on nanopore 16S: 0.85 resolves more reads to species than 0.80 and leaves fewer stranded at class.",
+                    "fa_icon": "fas fa-equals"
+                },
+                "mmseqs2_bitscore_margin": {
+                    "type": "number",
+                    "default": 0.01,
+                    "minimum": 0.0,
+                    "maximum": 1.0,
+                    "description": "How far below a read's best bitscore a hit still enters its common ancestor. Tighter is finer; 1% is roughly what nanopore error rates make indistinguishable.",
+                    "fa_icon": "fas fa-arrows-left-right-to-line"
+                }
+            }
         }
     },
     "allOf": [
-        { "$ref": "#/$defs/input_output_options" },
-        { "$ref": "#/$defs/reference_options" },
-        { "$ref": "#/$defs/quality_control_options" },
-        { "$ref": "#/$defs/comparison_options" },
-        { "$ref": "#/$defs/generic_options" },
-        { "$ref": "#/$defs/institutional_config_options" }
+        {
+            "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/reference_options"
+        },
+        {
+            "$ref": "#/$defs/quality_control_options"
+        },
+        {
+            "$ref": "#/$defs/assignment_options"
+        },
+        {
+            "$ref": "#/$defs/comparison_options"
+        },
+        {
+            "$ref": "#/$defs/generic_options"
+        },
+        {
+            "$ref": "#/$defs/institutional_config_options"
+        }
     ]
 }
