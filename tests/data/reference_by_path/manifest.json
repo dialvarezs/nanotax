@@ -1,0 +1,9 @@
+{
+  "preset": "genbank",
+  "assigner": "mmseqs2",
+  "gene": "16S",
+  "scheme": "ncbi",
+  "db_dir": "db",
+  "version": "hand-built for tests",
+  "origin": "path"
+}

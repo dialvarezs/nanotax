@@ -100,8 +100,14 @@
                     "type": "string",
                     "format": "file-path",
                     "mimetype": "text/csv",
-                    "description": "Taxa a marker cannot separate, merged into a reference when it is built.",
+                    "description": "Taxa a marker cannot separate, merged into a reference when it is built. Replacing it disables cache reuse, since nothing in the cache key covers it.",
                     "fa_icon": "fas fa-object-group"
+                },
+                "reference_cache": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "References built by an earlier run, to reuse instead of building again. Whatever this run builds is published to <outdir>/databases in the same layout, so populating it is a copy.",
+                    "fa_icon": "fas fa-box-archive"
                 }
             }
         },
