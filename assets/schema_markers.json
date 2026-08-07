@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/catg-umag/nanotax/main/assets/schema_markers.json",
+    "title": "catg-umag/nanotax pipeline - params.markers schema",
+    "description": "Amplicon geometry for each marker",
+    "type": "array",
+    "minItems": 1,
+    "items": {
+        "type": "object",
+        "properties": {
+            "marker": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+                "errorMessage": "Marker name is required and may contain letters, digits, '_', '.' and '-', and may not start with a dot",
+                "meta": ["marker"]
+            },
+            "gene": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+                "errorMessage": "Gene is required and may contain letters, digits, '_', '.' and '-', and may not start with a dot",
+                "meta": ["gene"]
+            },
+            "min_length": {
+                "type": "integer",
+                "minimum": 1,
+                "errorMessage": "Minimum amplicon length must be a positive integer",
+                "meta": ["min_length"]
+            },
+            "max_length": {
+                "type": "integer",
+                "minimum": 1,
+                "errorMessage": "Maximum amplicon length must be a positive integer",
+                "meta": ["max_length"]
+            },
+            "min_qscore": {
+                "type": "number",
+                "minimum": 0,
+                "errorMessage": "Minimum quality score must be zero or more",
+                "meta": ["min_qscore"]
+            }
+        },
+        "required": ["marker", "gene", "min_length", "max_length", "min_qscore"],
+        "uniqueEntries": ["marker"]
+    }
+}

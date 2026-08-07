@@ -2,46 +2,42 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/catg-umag/nanotax/main/assets/schema_input.json",
     "title": "catg-umag/nanotax pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input",
+    "description": "What was sequenced: one row per sample, marker and sequencing run",
     "type": "array",
+    "minItems": 1,
     "items": {
         "type": "object",
         "properties": {
             "sample": {
                 "type": "string",
-                "pattern": "^\\S+$",
-                "errorMessage": "Sample name must be provided and cannot contain spaces",
-                "meta": ["id"]
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+                "errorMessage": "Sample name is required and may contain letters, digits, '_', '.' and '-', and may not start with a dot",
+                "meta": ["sample"]
+            },
+            "marker": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+                "errorMessage": "Marker is required and must name a row of the markers sheet",
+                "meta": ["marker"]
+            },
+            "run": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+                "errorMessage": "Sequencing run may contain letters, digits, '_', '.' and '-', and may not start with a dot",
+                "meta": ["run"]
             },
             "fastq": {
                 "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+\\.f(ast)?q(\\.gz)?$",
+                "errorMessage": "FASTQ path cannot contain spaces and must end in '.fastq', '.fq', '.fastq.gz' or '.fq.gz'"
             },
             "barcode": {
                 "type": "string",
-                "format": "^barcode\\d{2}$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
-            },
-            "group": {
-                "type": "string",
-                "format": "^\\S+$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
-            },
-            "subgroup": {
-                "type": "string",
-                "format": "^\\S+$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
-            },
-            "subsubgroup": {
-                "type": "string",
-                "format": "^\\S+$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^barcode\\d+$",
+                "errorMessage": "Barcode must be written as 'barcode' followed by digits, e.g. barcode01"
             }
         },
-        "required": ["sample"],
-        "anyOf": [{ "required": ["barcode"] }, { "required": ["fastq"] }]
+        "required": ["sample", "marker"],
+        "uniqueEntries": ["sample", "marker", "run"]
     }
 }

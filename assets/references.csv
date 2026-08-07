@@ -1,0 +1,3 @@
+assigner,name,preset,path
+emu,emu-default,default,
+mmseqs2,mmseqs-genbank,genbank,

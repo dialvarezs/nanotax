@@ -4,50 +4,75 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+A run is described by up to three sheets, each answering one question: what was sequenced,
+what the specimens are, and which assignments to produce. Only the first is required.
 
-## Samplesheet input
+## Samplesheet (`--input`, required)
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
-
-```bash
---input '[path to samplesheet file]'
-```
-
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
+What was sequenced. One row per sample, marker and sequencing run.
 
 ```csv title="samplesheet.csv"
-sample,fastq
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz
+sample,marker,run,fastq
+P1,16S-V1V9,fc1,/data/P1_16S_fc1.fastq.gz
+P1,16S-V1V9,fc2,/data/P1_16S_fc2.fastq.gz
+P2,16S-V1V9,fc1,/data/P2_16S_fc1.fastq.gz
+P2,16S-V1V9,fc2,/data/P2_16S_fc2.fastq.gz
 ```
 
-### Full samplesheet
+| Column    | Description                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `sample`  | The specimen. Repeated across markers and runs, and it is the unit that appears in the results.                                |
+| `marker`  | Which primer set was amplified. Must name a row of the markers sheet; ships with `16S-V1V9`.                                    |
+| `run`     | Optional. Name the sequencing run only when a library was sequenced more than once — the runs are filtered separately and then merged. Fill it in every row or leave the column out. |
+| `fastq`   | Path to the reads. Either this or `barcode`, not both.                                                                          |
+| `barcode` | A barcode of the POD5 directory to basecall, written `barcode01`. Needs `--dorado_pod5_dir`, and cannot be combined with `run`, because basecalling reads one directory. |
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
+Two rows sharing sample, marker and run are an error rather than being silently merged, so
+merging several runs of one library requires naming them distinctly.
 
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
+## Metadata (`--metadata`, optional)
 
-```csv title="samplesheet.csv"
-sample,fastq
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz
+What the specimens are. A `sample` column followed by any columns you like, declared once
+per sample so a specimen amplified with two markers cannot end up with contradictory
+attributes.
+
+```csv title="metadata.csv"
+sample,treatment,site
+P1,control,north
+P2,treated,north
 ```
 
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq` | Full path to FastQ file. File has to be gzipped and have the extension ".fastq.gz" or ".fq gz".                                                             |                                                      |
+Name the columns to compare samples by with `--comparison_factors treatment,site`. Metadata
+without them annotates the published tables but runs no grouped analysis, and the run says
+so. With two or more factors the model is ambiguous, so `--da_formula '~ treatment + site'`
+becomes required.
 
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+A sample missing from this sheet is still processed; it simply sits out the grouped
+statistics, and the run reports which samples those were.
+
+## Assignment plan (`--references`, optional)
+
+Which assignments to produce. One row per assignment.
+
+```csv title="references.csv"
+assigner,name,preset,path
+emu,emu-default,default,
+mmseqs2,mmseqs-genbank,genbank,
+```
+
+| Column     | Description                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `assigner` | `emu` or `mmseqs2`.                                                                                          |
+| `name`     | Names the assignment and its output directory. Must be unique across the whole sheet.                        |
+| `preset`   | An entry of the reference catalog in `conf/references.config`, which is what says the taxonomy scheme and rank ladder a reference has. |
+| `path`     | Optional. An already-built reference, used as-is instead of fetching or building one.                        |
+
+There is no `--skip_emu`-style switch: an assigner that appears in no row does not run. Two
+rows may name the same assigner with different presets, which is how one run compares two
+databases. Without the sheet, EMU runs against its default database.
+
+Example sheets are provided with the pipeline: [samplesheet](../assets/samplesheet.csv),
+[metadata](../assets/metadata.csv) and [references](../assets/references.csv).
 
 ## Running the pipeline
 
