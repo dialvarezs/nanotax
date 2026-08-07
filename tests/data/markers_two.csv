@@ -1,0 +1,3 @@
+marker,gene,min_length,max_length,min_qscore
+16S-V1V9,16S,1000,2000,15
+16S-V4,16S,200,600,10

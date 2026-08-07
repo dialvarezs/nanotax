@@ -6,6 +6,9 @@
 
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 
+include { BASECALLING            } from '../subworkflows/local/basecalling/main'
+include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control/main'
+
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -24,6 +27,11 @@ workflow NANOTAX {
     ch_plan // channel: val(assignment)
     ch_metadata // channel: val(list of metadata rows)
     ch_markers // channel: val(map of marker to geometry)
+    pod5_dir //    path: POD5 directory to basecall, or null
+    barcoding_kit // string: dorado barcoding kit
+    qscore_filter // integer: quality floor before demultiplexing, 0 to leave it to the marker
+    subsample_reads // integer: reads to draw at random, 0 to keep all of them
+    min_reads // integer: depth below which a sample is excluded
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -31,7 +39,27 @@ workflow NANOTAX {
 
     main:
 
-    ch_multiqc_files = channel.empty()
+    //
+    // Basecalling, when the samplesheet gave barcodes rather than fastq. Validation makes
+    // the two mutually exclusive, so exactly one of these channels carries anything.
+    //
+    def ch_all_reads = ch_reads
+    if (pod5_dir) {
+        BASECALLING(
+            channel.value([[id: 'reads'], file(pod5_dir, checkIfExists: true, type: 'dir')]),
+            ch_barcodes,
+            barcoding_kit,
+            qscore_filter,
+        )
+        ch_all_reads = ch_reads.mix(BASECALLING.out.reads)
+    }
+
+    //
+    // Quality control
+    //
+    QUALITY_CONTROL(ch_all_reads, ch_markers, subsample_reads, min_reads)
+
+    ch_multiqc_files = QUALITY_CONTROL.out.reports
 
     //
     // Collate and save software versions
@@ -75,7 +103,7 @@ workflow NANOTAX {
     ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
 
     MULTIQC(
-        ch_multiqc_files.flatten().collect().map { files ->
+        ch_multiqc_files.flatten().toSortedList().map { files ->
             [
                 [id: 'nanotax'],
                 files,
@@ -90,6 +118,13 @@ workflow NANOTAX {
     )
 
     emit:
-    multiqc  = MULTIQC.out.report.map { _meta, report -> report }
-    versions = ch_collated_versions
+    qc_reads   = QUALITY_CONTROL.out.reads
+    qc_reports = QUALITY_CONTROL.out.reports
+    qc_depth   = QUALITY_CONTROL.out.depth.collectFile(
+        name: 'depth.tsv',
+        seed: "sample\tmarker\treads\tkept\n",
+        sort: true,
+    )
+    multiqc    = MULTIQC.out.report.map { _meta, report -> report }
+    versions   = ch_collated_versions
 }

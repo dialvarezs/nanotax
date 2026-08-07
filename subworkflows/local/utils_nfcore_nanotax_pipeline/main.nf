@@ -306,6 +306,9 @@ def validateInput(samples, markers, metadata, plan) {
     if (barcoded && !params.dorado_pod5_dir) {
         errors << "The samplesheet gives barcodes, so the reads have to be basecalled. Say where the signal is with --dorado_pod5_dir."
     }
+    if (!barcoded && params.dorado_pod5_dir) {
+        errors << "--dorado_pod5_dir was given, but every samplesheet row names a fastq. There is nothing to basecall."
+    }
 
     // -- Assignment plan against the catalog and the markers --
     plan.findAll { !it.gene }.each { row ->

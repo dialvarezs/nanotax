@@ -4,4 +4,4 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - bioconda::filtlong=0.2.1
+  - bioconda::seqkit=2.13.0

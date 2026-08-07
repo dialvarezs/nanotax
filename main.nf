@@ -26,6 +26,20 @@ params {
     // fastq, and a single directory because basecalling reads one run
     dorado_pod5_dir: Path?
 
+    // Basecalling
+    dorado_basecalling_gpus: Integer = 1
+    dorado_basecalling_model: String = 'hac'
+    // A quality floor applied before demultiplexing, when a read's marker is not yet known.
+    // 0 leaves quality entirely to the marker's own window
+    dorado_qscore_filter: Integer = 0
+    dorado_barcoding_kit: String = 'SQK-16S114-24'
+
+    // Reads to draw at random once filtering is done, to bound compute. 0 keeps all of them
+    subsample_reads: Integer = 0
+
+    // Depth, counted after quality control, below which a sample is excluded and reported
+    min_reads: Integer = 5000
+
     // Amplicon geometry: marker, gene, min_length, max_length, min_qscore
     markers: Path = "${projectDir}/assets/markers.csv"
 
@@ -86,6 +100,11 @@ workflow {
         PIPELINE_INITIALISATION.out.plan,
         PIPELINE_INITIALISATION.out.metadata,
         PIPELINE_INITIALISATION.out.markers,
+        params.dorado_pod5_dir,
+        params.dorado_barcoding_kit,
+        params.dorado_qscore_filter,
+        params.subsample_reads,
+        params.min_reads,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -102,8 +121,11 @@ workflow {
     )
 
     publish:
-    multiqc  = NANOTAX.out.multiqc
-    versions = NANOTAX.out.versions
+    qc_reads   = NANOTAX.out.qc_reads
+    qc_reports = NANOTAX.out.qc_reports
+    qc_depth   = NANOTAX.out.qc_depth
+    multiqc    = NANOTAX.out.multiqc
+    versions   = NANOTAX.out.versions
 }
 
 /*
@@ -115,6 +137,19 @@ workflow {
 */
 
 output {
+    // The reads every assignment will read, one file per sample and marker
+    qc_reads {
+        path { meta, _fastq -> "qc/reads/${meta.marker}" }
+    }
+
+    qc_reports {
+        path 'qc/reports'
+    }
+
+    qc_depth {
+        path 'qc'
+    }
+
     multiqc {
         path 'multiqc'
     }

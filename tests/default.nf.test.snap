@@ -2,6 +2,15 @@
     "-profile test": {
         "content": [
             {
+                "FASTQC": {
+                    "fastqc": "0.12.1"
+                },
+                "NANOQ_FILTER": {
+                    "nanoq": "0.10.0"
+                },
+                "SEQKIT_STATS": {
+                    "seqkit": "2.13.0"
+                },
                 "Workflow": {
                     "catg-umag/nanotax": "v1.0.0dev"
                 }
@@ -10,13 +19,50 @@
                 "multiqc",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
-                "pipeline_info/nanotax_software_mqc_versions.yml"
+                "pipeline_info/nanotax_software_mqc_versions.yml",
+                "qc",
+                "qc/depth.tsv",
+                "qc/reads",
+                "qc/reads/16S-V1V9",
+                "qc/reads/16S-V1V9/P1_16S-V1V9_filtered.fastq.gz",
+                "qc/reads/16S-V1V9/P2_16S-V1V9_filtered.fastq.gz",
+                "qc/reads/16S-V1V9/P3_16S-V1V9_filtered.fastq.gz",
+                "qc/reads/16S-V1V9/P4_16S-V1V9_filtered.fastq.gz",
+                "qc/reports",
+                "qc/reports/P1_16S-V1V9.tsv",
+                "qc/reports/P1_16S-V1V9_filtered.stats",
+                "qc/reports/P1_16S-V1V9_raw_fastqc.html",
+                "qc/reports/P1_16S-V1V9_raw_fastqc.zip",
+                "qc/reports/P2_16S-V1V9.tsv",
+                "qc/reports/P2_16S-V1V9_filtered.stats",
+                "qc/reports/P2_16S-V1V9_raw_fastqc.html",
+                "qc/reports/P2_16S-V1V9_raw_fastqc.zip",
+                "qc/reports/P3_16S-V1V9.tsv",
+                "qc/reports/P3_16S-V1V9_filtered.stats",
+                "qc/reports/P3_16S-V1V9_raw_fastqc.html",
+                "qc/reports/P3_16S-V1V9_raw_fastqc.zip",
+                "qc/reports/P4_16S-V1V9.tsv",
+                "qc/reports/P4_16S-V1V9_filtered.stats",
+                "qc/reports/P4_16S-V1V9_raw_fastqc.html",
+                "qc/reports/P4_16S-V1V9_raw_fastqc.zip"
             ],
             [
-                
+                "depth.tsv:md5,091ecbae959dd378a42916feaf6812fc",
+                "P1_16S-V1V9_filtered.fastq.gz:md5,f37ffbf0f55d25bab31eedb68df3c63e",
+                "P2_16S-V1V9_filtered.fastq.gz:md5,c8409933bb553edbb7a91750f035d5b9",
+                "P3_16S-V1V9_filtered.fastq.gz:md5,20e2c1cda9caa0affde4519432e11475",
+                "P4_16S-V1V9_filtered.fastq.gz:md5,95ff8fa3514080695c2d49f363886a74",
+                "P1_16S-V1V9.tsv:md5,78729c99139d485f37a2b15a14a2174e",
+                "P1_16S-V1V9_filtered.stats:md5,49009bb700b11dab9fdb455099f9c518",
+                "P2_16S-V1V9.tsv:md5,a5fdafd1c51b9be2f363f76ac4856822",
+                "P2_16S-V1V9_filtered.stats:md5,5becf9a8744164e34b94bc29e16f7ca4",
+                "P3_16S-V1V9.tsv:md5,c12883752229727571312d6c4eba138f",
+                "P3_16S-V1V9_filtered.stats:md5,887fbae8114520fd082870a97bfdd8cd",
+                "P4_16S-V1V9.tsv:md5,8de924a4e5e324c05f3f86ad7f5efacc",
+                "P4_16S-V1V9_filtered.stats:md5,e215e609004d7f3a649c2256f5db68de"
             ]
         ],
-        "timestamp": "2026-08-07T09:18:29.911811322",
+        "timestamp": "2026-08-07T10:41:30.560533848",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
