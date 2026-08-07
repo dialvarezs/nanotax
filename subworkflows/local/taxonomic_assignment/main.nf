@@ -1,6 +1,8 @@
+include { EMU_ABUNDANCE        } from '../../../modules/nf-core/emu/abundance/main'
 include { MMSEQS_EASYSEARCH    } from '../../../modules/nf-core/mmseqs/easysearch/main'
 
 include { CHECK_ASSIGNMENT     } from '../../../modules/local/check_assignment/main'
+include { STANDARDISE_EMU      } from '../../../modules/local/standardise_emu/main'
 include { STANDARDISE_MMSEQS2  } from '../../../modules/local/standardise_mmseqs2/main'
 
 workflow TAXONOMIC_ASSIGNMENT {
@@ -64,7 +66,39 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     STANDARDISE_MMSEQS2(ch_by_assignment, ch_depths, ch_metadata, min_identity, bitscore_margin)
 
-    CHECK_ASSIGNMENT(STANDARDISE_MMSEQS2.out.assignment, ch_depths)
+    //
+    // EMU, which ships its databases prebuilt and reads them directly
+    //
+    def ch_emu = ch_references.filter { row, _db, _manifest, _lineages -> row.assigner == 'emu' }
+
+    def ch_emu_searches = ch_reads
+        .map { meta, fastq -> [meta.marker, meta, fastq] }
+        .combine(ch_emu.map { row, db, manifest, _lineages -> [row.marker, row, db, manifest] }, by: 0)
+        .multiMap { _marker, meta, fastq, row, db, _manifest ->
+            def assigned = meta + [
+                id: "${meta.id}__${row.assignment}".toString(),
+                assignment: row.assignment,
+                assigner: row.assigner,
+            ]
+            reads: [assigned, fastq]
+            db: db
+        }
+
+    EMU_ABUNDANCE(ch_emu_searches.reads, ch_emu_searches.db)
+
+    def ch_emu_by_assignment = EMU_ABUNDANCE.out.report
+        .map { meta, report -> [[meta.marker, meta.assignment], report] }
+        .groupTuple(sort: true)
+        .join(ch_emu.map { row, _db, manifest, _lineages -> [[row.marker, row.assignment], row, manifest] })
+        .map { _key, reports, row, manifest -> [assignmentMeta(row), reports, manifest] }
+
+    STANDARDISE_EMU(ch_emu_by_assignment, ch_depths, ch_metadata)
+
+    // One check, whichever assigner wrote it: that is the point of there being a contract
+    CHECK_ASSIGNMENT(
+        STANDARDISE_MMSEQS2.out.assignment.mix(STANDARDISE_EMU.out.assignment),
+        ch_depths,
+    )
 
     emit:
     assignments = CHECK_ASSIGNMENT.out.assignment

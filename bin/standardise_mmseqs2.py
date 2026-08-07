@@ -15,10 +15,19 @@ this file. The schema is docs/output-schema.md; check_assignment.py enforces it.
 import argparse
 import csv
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-UNASSIGNED = "unassigned"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from assignment_tables import (  # noqa: E402
+    UNASSIGNED,
+    identity_of,
+    read_depths,
+    sample_of,
+    write_assignment,
+)
 
 
 def main():
@@ -30,33 +39,28 @@ def main():
 
     counts = defaultdict(lambda: defaultdict(float))
     for path in args.hits:
-        sample = path.name[: -len(".tsv")] if path.name.endswith(".tsv") else path.name
+        sample = sample_of(path)
         if sample not in depths:
-            raise SystemExit(f"{path} is for '{sample}', which quality control did not report a depth for")
+            raise SystemExit(
+                f"{path} is for '{sample}', which quality control did not report a depth for"
+            )
         for candidates, reads in resolve(path, args.min_identity, args.bitscore_margin).items():
             counts[taxonomy.feature_of(candidates)][sample] += reads
 
-    # Everything that reached a taxon. Reads that had alignments but resolved to nothing —
-    # a taxon the reference does not describe, or an ancestor above the ladder — are as
-    # unassigned as reads that had no alignment at all, so both are counted here once.
-    samples = sorted(depths)
-    for sample in samples:
-        assigned = sum(counts[f][sample] for f in counts if f != UNASSIGNED)
-        if assigned > depths[sample]:
-            raise SystemExit(
-                f"{sample} has {assigned:.0f} reads assigned out of {depths[sample]:.0f} that "
-                "survived quality control. The alignments and the depth report disagree, which "
-                "means they are not from the same run."
-            )
-        counts[UNASSIGNED][sample] = depths[sample] - assigned
+    # A candidate set that reached no rank the ladder names is not a Feature; its reads are
+    # unassigned, and the shared writer counts them from the sample's depth.
+    counts.pop(UNASSIGNED, None)
+    lineages = {feature: taxonomy.rows_for(feature) for feature in counts}
 
-    args.outdir.mkdir(parents=True, exist_ok=True)
-    features = order_features(counts)
-    write_abundance(args.outdir / "abundance.tsv", counts, features, samples)
-    write_taxonomy(args.outdir / "taxonomy.tsv", taxonomy, features)
-    write_coverage(args.outdir / "coverage.tsv", counts, taxonomy, features, samples, depths)
-    write_samples(args.outdir / "samples.tsv", samples, args.metadata)
-    write_identity(args.outdir / "assignment.json", args, members)
+    write_assignment(
+        args.outdir,
+        counts,
+        lineages,
+        sorted(depths),
+        depths,
+        identity_of(args, members, args.manifest),
+        args.metadata,
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -206,115 +210,16 @@ class Taxonomy:
         return int(feature) if feature.isdigit() else None
 
 
-# --------------------------------------------------------------------------------------
-# The five files
-# --------------------------------------------------------------------------------------
-
-
-def order_features(counts):
-    """Sorted, with unassigned last, so the same input writes the same bytes."""
-    features = sorted(f for f in counts if f != UNASSIGNED)
-    return features + [UNASSIGNED]
-
-
-def write_abundance(path, counts, features, samples):
-    with path.open("w", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["feature_id"] + samples)
-        for feature in features:
-            writer.writerow([feature] + [f"{counts[feature].get(s, 0.0):.1f}" for s in samples])
-
-
-def write_taxonomy(path, taxonomy, features):
-    with path.open("w", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["feature_id", "rank_index", "rank", "taxon_id", "taxon"])
-        for feature in features:
-            if feature == UNASSIGNED:
-                continue
-            for row in taxonomy.rows_for(feature):
-                writer.writerow(
-                    [feature, row["rank_index"], row["rank"], row["taxon_id"], row["taxon"]]
-                )
-
-
-def write_coverage(path, counts, taxonomy, features, samples, depths):
-    """
-    The share of a sample's post-quality-control reads that reaches each rank. Measured
-    against reads rather than against assigned mass, which is what lets it fall below 100%
-    at the coarsest rank and so reveal off-target amplification instead of hiding it.
-    """
-    # Credited to the ranks the feature actually names, not to the first N of the ladder:
-    # real lineages have gaps, and NCBI has a great many — plenty of bacteria carry a phylum
-    # and an order and no class at all.
-    reached = {rank: defaultdict(float) for rank in taxonomy.ladder}
-    for feature in features:
-        if feature == UNASSIGNED:
-            continue
-        for row in taxonomy.rows_for(feature):
-            for sample in samples:
-                reached[row["rank"]][sample] += counts[feature].get(sample, 0.0)
-
-    with path.open("w", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["rank_index", "rank"] + samples)
-        for index, rank in enumerate(taxonomy.ladder, start=1):
-            shares = [
-                f"{(reached[rank][s] / depths[s]) if depths[s] else 0.0:.6f}" for s in samples
-            ]
-            writer.writerow([index, rank] + shares)
-
-
-def write_samples(path, samples, metadata_path):
-    rows, columns = {}, []
-    if metadata_path and metadata_path.exists():
-        with metadata_path.open(newline="") as handle:
-            reader = csv.DictReader(handle)
-            columns = [c for c in (reader.fieldnames or []) if c != "sample"]
-            rows = {row["sample"]: row for row in reader}
-    with path.open("w", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["sample"] + columns)
-        for sample in samples:
-            described = rows.get(sample, {})
-            writer.writerow([sample] + [described.get(c, "") for c in columns])
-
-
-def write_identity(path, args, groups_by_member):
-    identity = {
-        "assignment": args.assignment,
-        "assigner": "mmseqs2",
-        "marker": args.marker,
-        "gene": args.gene,
-        "scheme": args.scheme,
-        "ladder": args.ladder,
-        "taxon_groups": groups_by_member,
-        "pipeline_version": args.pipeline_version,
-        "reference": json.loads(args.manifest.read_text()) if args.manifest else {},
-    }
-    path.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
-
-
-# --------------------------------------------------------------------------------------
-
-
-def read_depths(path, marker):
-    """The reads that survived quality control, which is what a sample's column sums to."""
-    depths = {}
-    with path.open(newline="") as handle:
-        for row in csv.DictReader(handle, delimiter="\t"):
-            if row["marker"] == marker and row["kept"] == "yes":
-                depths[row["sample"]] = float(row["reads"])
-    return depths
-
-
 def read_groups(path):
-    """Synthetic taxon identifier to the group identifier it stands for."""
+    """
+    The synthetic identifier a reference minted for a Taxon Group, and the taxa it stands
+    for. The identifier is internal to that reference — it moves whenever the taxonomy is
+    rebuilt — so the assignment publishes membership and uses the identifier only to
+    recognise the group in its own output.
+    """
     if not path or not path.exists():
         return {}, {}
     recorded = json.loads(path.read_text()).get("taxon_groups", {})
-    # The synthetic identifier is an internal detail of the built reference — it moves
-    # whenever the taxonomy is rebuilt — so what the assignment publishes is the membership.
     return (
         {synthetic: entry["id"] for synthetic, entry in recorded.items()},
         {entry["id"]: entry["members"] for entry in recorded.values()},
@@ -338,6 +243,7 @@ def parse_arguments():
     parser.add_argument("--min-identity", dest="min_identity", type=float, default=0.85)
     parser.add_argument("--bitscore-margin", dest="bitscore_margin", type=float, default=0.01)
     parser.add_argument("--outdir", type=Path, required=True)
+    parser.set_defaults(assigner="mmseqs2")
     return parser.parse_args()
 
 

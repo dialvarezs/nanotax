@@ -2,6 +2,9 @@
     "-profile test": {
         "content": [
             {
+                "EMU_ABUNDANCE": {
+                    "emu": "v3.6.2"
+                },
                 "FASTQC": {
                     "fastqc": "0.12.1"
                 },
@@ -14,6 +17,9 @@
                 "SEQKIT_STATS": {
                     "seqkit": "2.13.0"
                 },
+                "STANDARDISE_EMU": {
+                    "python": "3.14.6"
+                },
                 "STANDARDISE_MMSEQS2": {
                     "python": "3.14.6"
                 },
@@ -24,6 +30,12 @@
             [
                 "assignments",
                 "assignments/16S-V1V9",
+                "assignments/16S-V1V9/emu-mini",
+                "assignments/16S-V1V9/emu-mini/abundance.tsv",
+                "assignments/16S-V1V9/emu-mini/assignment.json",
+                "assignments/16S-V1V9/emu-mini/coverage.tsv",
+                "assignments/16S-V1V9/emu-mini/samples.tsv",
+                "assignments/16S-V1V9/emu-mini/taxonomy.tsv",
                 "assignments/16S-V1V9/mmseqs-mini",
                 "assignments/16S-V1V9/mmseqs-mini/abundance.tsv",
                 "assignments/16S-V1V9/mmseqs-mini/assignment.json",
@@ -62,12 +74,17 @@
                 "qc/reports/P4_16S-V1V9_raw_fastqc.zip"
             ],
             [
+                "abundance.tsv:md5,5b521d36e1a3704e51a8ddb46e5a2d9f",
+                "assignment.json:md5,cf08b84a4ea044d341f6958db8595e08",
+                "coverage.tsv:md5,3979e92074a9be52fd4d560605b87e71",
+                "samples.tsv:md5,50e0464f423ba7f6bc39bef340ce68c6",
+                "taxonomy.tsv:md5,fb57daa259e2985a5637e437e783ff0d",
                 "abundance.tsv:md5,0a0df5e10354890d225a72fc30091d87",
                 "assignment.json:md5,0e6788b83a31a3a7db1eafede79c4cd2",
                 "coverage.tsv:md5,c922355cb74322799baa29a7da35f52c",
                 "samples.tsv:md5,50e0464f423ba7f6bc39bef340ce68c6",
                 "taxonomy.tsv:md5,20532bd1eae8ed57ca68b3944985f900",
-                "references.tsv:md5,9e0e8f772cf8435dccb281bb6c1b6324",
+                "references.tsv:md5,52fde7ef4009b76b622b3f4db2a91574",
                 "depth.tsv:md5,091ecbae959dd378a42916feaf6812fc",
                 "P1_16S-V1V9_filtered.fastq.gz:md5,f37ffbf0f55d25bab31eedb68df3c63e",
                 "P2_16S-V1V9_filtered.fastq.gz:md5,c8409933bb553edbb7a91750f035d5b9",
@@ -83,7 +100,7 @@
                 "P4_16S-V1V9_filtered.stats:md5,e215e609004d7f3a649c2256f5db68de"
             ]
         ],
-        "timestamp": "2026-08-07T13:57:36.887765848",
+        "timestamp": "2026-08-07T16:21:26.083626519",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

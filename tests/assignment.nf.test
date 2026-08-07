@@ -34,6 +34,31 @@ nextflow_pipeline {
         }
     }
 
+    // The stage's whole point: two assigners over one set of reads, both conforming, and
+    // saying different things about it.
+    test("produces conforming assignments from two different assigners") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def both = ['mmseqs-mini', 'emu-mini'].collect { name ->
+                path("$outputDir/assignments/16S-V1V9/${name}/assignment.json").json
+            }
+            assert both*.assigner.toSet() == ['mmseqs2', 'emu'] as Set
+
+            // Comparable only where their schemes agree, which these do not — the pipeline
+            // records that rather than letting anyone join the two feature by feature
+            assert both[0].scheme != both[1].scheme
+            assert both[0].ladder != both[1].ladder
+        }
+    }
+
     // A run with two plan rows is what caught the depth table being a queue channel: paired
     // positionally against the assignments, it standardised exactly one of them.
     test("standardises every assignment, not only the first") {

@@ -1,0 +1,12 @@
+{
+  "preset": "silva",
+  "assigner": "emu",
+  "gene": "16S",
+  "scheme": "emu-silva",
+  "db_dir": "emu_db",
+  "version": "40 taxa drawn from EMU's SILVA database, for tests",
+  "origin": "built",
+  "pipeline_version": "1.0.0dev",
+  "taxon_groups_bundled": true,
+  "taxon_groups": {}
+}

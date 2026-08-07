@@ -23,8 +23,8 @@ nextflow_pipeline {
             // downstream consumes it yet, so the provenance report is what proves it is
             // not empty and that the reference reached the assignment that asked for it.
             def rows = path("$outputDir/pipeline_info/references.tsv").readLines()
-            assert rows.size() == 2
-            assert rows[1].startsWith('mmseqs-mini\tmmseqs2\tgenbank\t')
+            assert rows.size() == 3
+            assert rows.any { it.startsWith('emu-mini\temu\tsilva\temu-silva\tpath\t') }
             assert rows[1].contains('\tpath\t')
         }
     }

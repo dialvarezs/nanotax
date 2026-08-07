@@ -81,7 +81,7 @@ workflow NANOTAX {
         QUALITY_CONTROL.out.reads,
         PREPARE_REFERENCES.out.references,
         ch_depths,
-        ch_metadata.map { rows -> rows ? file(params.metadata) : [] }.first(),
+        ch_metadata.map { rows -> rows ? file(params.metadata) : [] },
         min_identity,
         bitscore_margin,
     )
