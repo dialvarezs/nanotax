@@ -39,7 +39,7 @@ def main():
 
     counts = defaultdict(lambda: defaultdict(float))
     for path in args.hits:
-        sample = sample_of(path)
+        sample = sample_of(path, ".tsv")
         if sample not in depths:
             raise SystemExit(
                 f"{path} is for '{sample}', which quality control did not report a depth for"

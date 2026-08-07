@@ -22,7 +22,7 @@ def write_assignment(outdir, counts, lineages, samples, depths, identity, metada
     depths:   {sample: reads that survived quality control}
     identity: the fields of assignment.json other than 'reference', which is embedded whole
     """
-    counted = dict(counts)
+    counted = {f: {s: round(v, 1) for s, v in row.items()} for f, row in counts.items()}
     counted[UNASSIGNED] = {}
     for sample in samples:
         assigned = sum(counted[f].get(sample, 0.0) for f in counted if f != UNASSIGNED)
@@ -34,7 +34,9 @@ def write_assignment(outdir, counts, lineages, samples, depths, identity, metada
             )
         # Everything that reached no taxon: reads the assigner could not place, and reads it
         # placed somewhere the reference cannot describe. Both are unassigned, counted once.
-        counted[UNASSIGNED][sample] = max(0.0, depths[sample] - assigned)
+        # Taken from the rounded values, so that the published column sums to the published
+        # depth rather than to what was held in memory
+        counted[UNASSIGNED][sample] = round(max(0.0, depths[sample] - assigned), 1)
 
     outdir.mkdir(parents=True, exist_ok=True)
     features = sorted(f for f in counted if f != UNASSIGNED) + [UNASSIGNED]
@@ -123,17 +125,25 @@ def read_depths(path, marker):
     return depths
 
 
-def sample_of(path):
-    """Standardisation is handed one file per sample, named for it. Names may contain dots."""
+def sample_of(path, suffix=".tsv"):
+    """
+    Standardisation is handed one file per sample, named for it. The suffix is the assigner's
+    to state: a sample name may contain dots, and may end in anything a sheet allows.
+    """
     name = path.name
-    for suffix in ("_rel-abundance.tsv", ".tsv"):
-        if name.endswith(suffix):
-            return name[: -len(suffix)]
-    return name
+    return name[: -len(suffix)] if name.endswith(suffix) else name
 
 
 def identity_of(args, taxon_groups, manifest_path):
     """What the tables cannot state about themselves."""
+    reference = json.loads(manifest_path.read_text()) if manifest_path else {}
+    for field in ("scheme", "ladder"):
+        if reference.get(field) and reference[field] != getattr(args, field):
+            raise SystemExit(
+                f"The reference's manifest records {field} {reference[field]!r} and the catalog "
+                f"says {getattr(args, field)!r}. Provenance that contradicts itself is worse "
+                "than none; the reference and the catalog have to be brought back into step."
+            )
     return {
         "assignment": args.assignment,
         "assigner": args.assigner,
@@ -143,5 +153,5 @@ def identity_of(args, taxon_groups, manifest_path):
         "ladder": args.ladder,
         "taxon_groups": taxon_groups,
         "pipeline_version": args.pipeline_version,
-        "reference": json.loads(manifest_path.read_text()) if manifest_path else {},
+        "reference": reference,
     }

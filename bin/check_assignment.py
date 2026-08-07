@@ -36,6 +36,7 @@ def main():
         check_taxonomy_against_ladder(taxonomy, ladder, problems)
         check_coverage_against_ladder(coverage, ladder, problems)
 
+    check_coverage_follows(abundance, taxonomy, coverage, samples, args.depths, identity, problems)
     check_features_agree(abundance, taxonomy, problems)
     check_samples_agree(samples, coverage, described, problems)
     check_columns_sum_to_depth(abundance, samples, args.depths, identity, problems)
@@ -70,8 +71,21 @@ def read_identity(directory, problems):
             problems.append(f"assignment.json has no '{field}'")
     if not isinstance(identity.get("ladder"), list):
         problems.append("assignment.json's 'ladder' is not a list of rank names")
+    if identity.get("assignment") and identity["assignment"] != directory.name:
+        problems.append(
+            f"assignment.json calls this '{identity['assignment']}' and it sits in "
+            f"'{directory.name}'; the name is what it is published under"
+        )
     if "reference" not in identity:
         problems.append("assignment.json does not embed the reference manifest")
+    reference = identity.get("reference") or {}
+    for field in ("scheme", "ladder"):
+        if reference.get(field) and identity.get(field) and reference[field] != identity[field]:
+            problems.append(
+                f"assignment.json says its {field} is {identity[field]!r} and the reference it "
+                f"embeds says {reference[field]!r}. Provenance cannot contradict the thing it "
+                "describes."
+            )
     for group, members in (identity.get("taxon_groups") or {}).items():
         if not group.startswith("grp:"):
             problems.append(f"assignment.json's taxon_groups is keyed by '{group}', not by a 'grp:' identifier")
@@ -268,6 +282,50 @@ def check_features_agree(abundance, taxonomy, problems):
         problems.append(f"'{feature}' has a lineage in taxonomy.tsv but no row in abundance.tsv")
 
 
+def check_coverage_follows(abundance, taxonomy, coverage, samples, depths_path, identity, problems):
+    """
+    Coverage is not an independent statement: it is what abundance and taxonomy already say,
+    divided by the sample's depth. Recomputing it here is the only way a wrong one is caught,
+    and it has been wrong before — credited to a prefix of the ladder rather than to the ranks
+    each Feature actually names.
+    """
+    if identity is None or not coverage["rows"]:
+        return
+    depths = read_depths_for(depths_path, identity.get("marker"))
+    if not depths:
+        return
+    by_feature = {}
+    for row in taxonomy:
+        by_feature.setdefault(row["feature_id"], set()).add(row["rank"])
+    for row in coverage["rows"]:
+        for sample in samples:
+            if sample not in depths or not depths[sample]:
+                continue
+            reached = sum(
+                counts.get(sample) or 0.0
+                for feature, counts in abundance.items()
+                if row["rank"] in by_feature.get(feature, ())
+            )
+            expected = reached / depths[sample]
+            reported = parse_float(row[sample])
+            if reported is None or abs(reported - expected) > 1e-4:
+                problems.append(
+                    f"coverage.tsv says {reported} of '{sample}' reaches {row['rank']}, and "
+                    f"abundance.tsv with taxonomy.tsv say {expected:.6f}"
+                )
+
+
+def read_depths_for(path, marker):
+    if not path or not path.exists():
+        return {}
+    depths = {}
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle, delimiter="\t"):
+            if row["marker"] == marker and row["kept"] == "yes":
+                depths[row["sample"]] = float(row["reads"])
+    return depths
+
+
 def check_columns_sum_to_depth(abundance, samples, depths_path, identity, problems):
     """
     The invariant the whole table rests on: a sample's column sums to the reads that survived
@@ -276,17 +334,13 @@ def check_columns_sum_to_depth(abundance, samples, depths_path, identity, proble
     """
     if not depths_path or not depths_path.exists() or identity is None:
         return
-    depths = {}
-    with depths_path.open(newline="") as handle:
-        for row in csv.DictReader(handle, delimiter="\t"):
-            if row["marker"] == identity.get("marker") and row["kept"] == "yes":
-                depths[row["sample"]] = float(row["reads"])
+    depths = read_depths_for(depths_path, identity.get("marker"))
     for sample in samples:
         if sample not in depths:
             problems.append(f"abundance.tsv holds '{sample}', which quality control did not keep")
             continue
         total = sum(counts.get(sample) or 0.0 for counts in abundance.values())
-        if abs(total - depths[sample]) > 0.5:
+        if abs(total - depths[sample]) > 0.05:
             problems.append(
                 f"'{sample}' sums to {total:.1f} and {depths[sample]:.0f} reads survived quality "
                 "control. Every read is either assigned to a feature or in 'unassigned'."

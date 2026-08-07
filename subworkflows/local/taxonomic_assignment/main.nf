@@ -73,8 +73,8 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     def ch_emu_searches = ch_reads
         .map { meta, fastq -> [meta.marker, meta, fastq] }
-        .combine(ch_emu.map { row, db, manifest, _lineages -> [row.marker, row, db, manifest] }, by: 0)
-        .multiMap { _marker, meta, fastq, row, db, _manifest ->
+        .combine(ch_emu.map { row, db, _manifest, _lineages -> [row.marker, row, db] }, by: 0)
+        .multiMap { _marker, meta, fastq, row, db ->
             def assigned = meta + [
                 id: "${meta.id}__${row.assignment}".toString(),
                 assignment: row.assignment,
@@ -89,8 +89,8 @@ workflow TAXONOMIC_ASSIGNMENT {
     def ch_emu_by_assignment = EMU_ABUNDANCE.out.report
         .map { meta, report -> [[meta.marker, meta.assignment], report] }
         .groupTuple(sort: true)
-        .join(ch_emu.map { row, _db, manifest, _lineages -> [[row.marker, row.assignment], row, manifest] })
-        .map { _key, reports, row, manifest -> [assignmentMeta(row), reports, manifest] }
+        .join(ch_emu.map { row, db, manifest, _lineages -> [[row.marker, row.assignment], row, manifest, db] })
+        .map { _key, reports, row, manifest, db -> [assignmentMeta(row), reports, manifest, db] }
 
     STANDARDISE_EMU(ch_emu_by_assignment, ch_depths, ch_metadata)
 

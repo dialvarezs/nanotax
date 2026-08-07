@@ -8,7 +8,7 @@ process STANDARDISE_EMU {
         : 'community.wave.seqera.io/library/python:3.14--b68ef4fd08d59ba1'}"
 
     input:
-    tuple val(meta), path(reports, stageAs: 'reports/*'), path(manifest)
+    tuple val(meta), path(reports, stageAs: 'reports/*'), path(manifest), path(db)
     path depths
     path metadata
 
@@ -22,11 +22,15 @@ process STANDARDISE_EMU {
     script:
     def metadata_arg = metadata ? "--metadata ${metadata}" : ''
     def manifest_arg = manifest ? "--manifest ${manifest}" : ''
+    // The database's own taxonomy, so that a rank the database has an entry for is reported
+    // under that entry's identifier rather than under a path we invented for it
+    def taxonomy_arg = db ? "--taxonomy ${db}/taxonomy.tsv" : ''
     """
     standardise_emu.py \\
         --reports reports/* \\
         --depths ${depths} \\
         ${manifest_arg} \\
+        ${taxonomy_arg} \\
         ${metadata_arg} \\
         --ladder '${meta.ladder.join(',')}' \\
         --assignment '${meta.assignment}' \\

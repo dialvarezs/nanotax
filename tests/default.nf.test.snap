@@ -76,9 +76,9 @@
             [
                 "abundance.tsv:md5,5b521d36e1a3704e51a8ddb46e5a2d9f",
                 "assignment.json:md5,cf08b84a4ea044d341f6958db8595e08",
-                "coverage.tsv:md5,3979e92074a9be52fd4d560605b87e71",
+                "coverage.tsv:md5,ffb052ad8ecae7d22fb053a002203b94",
                 "samples.tsv:md5,50e0464f423ba7f6bc39bef340ce68c6",
-                "taxonomy.tsv:md5,fb57daa259e2985a5637e437e783ff0d",
+                "taxonomy.tsv:md5,5b547b7e5d9cd4069315ba663f529481",
                 "abundance.tsv:md5,0a0df5e10354890d225a72fc30091d87",
                 "assignment.json:md5,0e6788b83a31a3a7db1eafede79c4cd2",
                 "coverage.tsv:md5,c922355cb74322799baa29a7da35f52c",
@@ -100,7 +100,7 @@
                 "P4_16S-V1V9_filtered.stats:md5,e215e609004d7f3a649c2256f5db68de"
             ]
         ],
-        "timestamp": "2026-08-07T16:21:26.083626519",
+        "timestamp": "2026-08-07T17:04:43.685167793",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
