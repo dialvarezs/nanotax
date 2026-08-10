@@ -330,6 +330,14 @@
                     "description": "Identity an alignment must reach to be considered. Measured on nanopore 16S: 0.85 resolves more reads to species than 0.80 and leaves fewer stranded at class.",
                     "fa_icon": "fas fa-equals"
                 },
+                "mmseqs2_min_coverage": {
+                    "type": "number",
+                    "default": 0.7,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Share of a read an MMseqs2 alignment must span to be considered.",
+                    "fa_icon": "fas fa-arrows-left-right-to-line"
+                },
                 "mmseqs2_bitscore_margin": {
                     "type": "number",
                     "default": 0.01,

@@ -87,9 +87,10 @@ def group_by_read(path, min_identity):
     current, hits, seen = None, [], set()
     with path.open() as handle:
         for row in csv.reader(handle, delimiter="\t"):
-            if len(row) < 6:
+            # query, target, pident, bits, taxid — the --format-output of conf/modules.config
+            if len(row) < 5:
                 continue
-            read, identity, bits, taxid = row[0], float(row[2]), float(row[4]), int(row[5])
+            read, identity, bits, taxid = row[0], float(row[2]), float(row[3]), int(row[4])
             if identity < min_identity * 100:
                 continue
             if read != current:
