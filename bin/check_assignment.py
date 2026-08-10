@@ -316,13 +316,16 @@ def check_coverage_follows(abundance, taxonomy, coverage, samples, depths_path, 
 
 
 def read_depths_for(path, marker):
+    # The reads the assigner was given, not the reads that survived quality control. The two
+    # differ whenever a draw was taken to bound compute, and this check reading the wrong one
+    # is what let four fifths of a subsampled run be published as unassigned.
     if not path or not path.exists():
         return {}
     depths = {}
     with path.open(newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
             if row["marker"] == marker and row["kept"] == "yes":
-                depths[row["sample"]] = float(row["reads"])
+                depths[row["sample"]] = float(row["analysed"])
     return depths
 
 

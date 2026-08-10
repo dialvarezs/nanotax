@@ -116,12 +116,18 @@ def _write_samples(path, samples, metadata_path):
 
 
 def read_depths(path, marker):
-    """The reads that survived quality control, which is what a sample's column sums to."""
+    """
+    The reads the assigner was given, which is what a sample's column sums to.
+
+    Not the reads that survived quality control, which is the column beside it: subsampling
+    draws to bound compute, and counting what it left behind as reads that reached no taxon
+    would put four fifths of a shallow run in the unassigned row.
+    """
     depths = {}
     with path.open(newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
             if row["marker"] == marker and row["kept"] == "yes":
-                depths[row["sample"]] = float(row["reads"])
+                depths[row["sample"]] = float(row["analysed"])
     return depths
 
 
