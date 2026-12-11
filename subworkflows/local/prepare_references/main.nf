@@ -14,7 +14,7 @@ include { EXTRACT_LINEAGES                                  } from '../../../mod
 include { INJECT_TAXON_GROUPS                               } from '../../../modules/local/inject_taxon_groups/main'
 include { REFERENCE_MANIFEST                                } from '../../../modules/local/reference_manifest/main'
 
-include { referenceKey; referenceMeta; resolveReference; schemeOf } from '../utils_references'
+include { CHECK_REFERENCE_CACHE; schemeOf                    } from '../check_reference_cache'
 
 workflow PREPARE_REFERENCES {
     take:
@@ -31,15 +31,9 @@ workflow PREPARE_REFERENCES {
         .groupTuple()
         .map { key, rows -> referenceMeta(key, rows.first()) }
 
-    def ch_resolved = ch_wanted
-        .map { meta -> [meta, resolveReference(meta, reference_cache, groups_md5)] }
-        .branch { _meta, existing ->
-            at_hand: existing
-            to_build: true
-        }
+    CHECK_REFERENCE_CACHE(ch_wanted, reference_cache, groups_md5)
 
-    def ch_to_build = ch_resolved.to_build
-        .map { meta, _existing -> meta }
+    def ch_to_build = CHECK_REFERENCE_CACHE.out.missing
         .branch { meta ->
             emu: meta.assigner == 'emu'
             mmseqs_ncbi: meta.assigner == 'mmseqs2'
@@ -63,7 +57,7 @@ workflow PREPARE_REFERENCES {
     BLASTDB_METADATA(ch_to_build.mmseqs_ncbi.map { meta -> [meta, sourceEnding(meta.source, '-metadata.json')] })
     TAXDUMP_UNTAR(TAXDUMP_DOWNLOAD.out.downloaded_file)
 
-    BLAST_UPDATEBLASTDB(ch_to_build.mmseqs_ncbi.map { meta -> [meta, meta.source.find { it.startsWith('blastdb://') } - 'blastdb://'] })
+    BLAST_UPDATEBLASTDB(ch_to_build.mmseqs_ncbi.map { meta -> [meta, meta.source.find { s -> s.startsWith('blastdb://') } - 'blastdb://'] })
 
     // Joined on meta.id before splitting, so two references never pair each other's parts (ADR 0007)
     def ch_blastdbcmd = ch_to_build.mmseqs_ncbi
@@ -147,7 +141,7 @@ workflow PREPARE_REFERENCES {
     def ch_references = REFERENCE_MANIFEST.out.reference
         .map { meta, db, manifest -> [meta.key, meta + [origin: 'built'], db, manifest] }
         .join(ch_lineages)
-        .mix(ch_resolved.at_hand.map { _meta, existing -> existing })
+        .mix(CHECK_REFERENCE_CACHE.out.found)
 
     // Back to one entry per assignment
     def ch_per_assignment = ch_plan
@@ -177,6 +171,32 @@ workflow PREPARE_REFERENCES {
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    PLAN ROWS
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+// A path given in the sheet makes that row's reference its own, even if the preset matches another
+def referenceKey(row) {
+    return [row.assigner, row.preset, row.path ?: 'resolved'].join('|')
+}
+
+def referenceMeta(key, row) {
+    return [
+        id: "${row.assigner}_${row.preset}".toString(),
+        key: key,
+        assigner: row.assigner,
+        preset: row.preset,
+        gene: row.gene,
+        scheme: row.scheme,
+        ladder: row.ladder,
+        source: row.source,
+        groups: row.groups,
+        path: row.path,
+    ]
+}
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     SOURCES
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
@@ -188,5 +208,5 @@ def osfSource(source) {
 }
 
 def sourceEnding(sources, suffix) {
-    return sources.find { it.endsWith(suffix) }
+    return sources.find { s -> s.endsWith(suffix) }
 }

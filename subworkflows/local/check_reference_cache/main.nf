@@ -1,25 +1,21 @@
-//
-// What identifies a reference, and how it resolves against the sheet and --reference_cache (ADR 0004)
-//
+// Looks up each wanted reference: a path in the sheet first, then --reference_cache (ADR 0004)
+workflow CHECK_REFERENCE_CACHE {
+    take:
+    ch_wanted       // channel: val(reference meta)
+    reference_cache // path: directory of previously built references, or null
+    groups_md5      // string: md5 of the taxon group table
 
-// A path given in the sheet makes that row's reference its own, even if the preset matches another
-def referenceKey(row) {
-    return [row.assigner, row.preset, row.path ?: 'resolved'].join('|')
-}
+    main:
+    def ch_checked = ch_wanted
+        .map { meta -> [meta, resolveReference(meta, reference_cache, groups_md5)] }
+        .branch { _meta, existing ->
+            found: existing
+            missing: true
+        }
 
-def referenceMeta(key, row) {
-    return [
-        id: "${row.assigner}_${row.preset}".toString(),
-        key: key,
-        assigner: row.assigner,
-        preset: row.preset,
-        gene: row.gene,
-        scheme: row.scheme,
-        ladder: row.ladder,
-        source: row.source,
-        groups: row.groups,
-        path: row.path,
-    ]
+    emit:
+    found   = ch_checked.found.map { _meta, existing -> existing } // channel: [ key, meta, db, manifest, lineages ]
+    missing = ch_checked.missing.map { meta, _existing -> meta }   // channel: val(reference meta)
 }
 
 // A path in the sheet wins, then the cache, then a build. A cache hit is never refreshed (ADR 0004).
