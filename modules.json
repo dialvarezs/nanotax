@@ -7,12 +7,12 @@
                 "nf-core": {
                     "aria2": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
                         "installed_by": ["modules"]
                     },
                     "blast/blastdbcmd": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
                         "installed_by": ["modules"]
                     },
                     "blast/updateblastdb": {
@@ -27,27 +27,27 @@
                     },
                     "emu/abundance": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "d1a5a967403f20f740c6bea3ce8e5079c8b74400",
                         "installed_by": ["modules"]
                     },
                     "mmseqs/createdb": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "867d17300172a04a28e3efe1817ca7188f7c3ee2",
                         "installed_by": ["modules"]
                     },
                     "mmseqs/createindex": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "c578dba977c0ce72256de346cde6731045714313",
                         "installed_by": ["modules"]
                     },
                     "mmseqs/createtaxdb": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "c578dba977c0ce72256de346cde6731045714313",
                         "installed_by": ["modules"]
                     },
                     "mmseqs/easysearch": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "867d17300172a04a28e3efe1817ca7188f7c3ee2",
                         "installed_by": ["modules"]
                     },
                     "multiqc": {
@@ -57,12 +57,12 @@
                     },
                     "nanoq": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
                         "installed_by": ["modules"]
                     },
                     "osfclient/fetch": {
                         "branch": "master",
-                        "git_sha": "2d75d03687dcbb30ec65ab896e4d5e1131480ee0",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
                         "installed_by": ["modules"]
                     },
                     "seqkit/stats": {
@@ -77,7 +77,7 @@
                     },
                     "untar": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "44cf6baa3e6e0bf21b0d947642eb90df9e90c40a",
                         "installed_by": ["modules"]
                     }
                 }
