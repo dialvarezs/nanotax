@@ -2,14 +2,7 @@
 """
 Turn MMseqs2 alignments into a conforming Assignment.
 
-MMseqs2 reports every alignment that passes its filters, dozens per read, so the reads have
-to be resolved to one taxon each before anything can be counted. A read is resolved to the
-common ancestor of the taxa it hits within a margin of its best bitscore: taking every hit
-puts most reads at family or above, and taking only the best pretends to a certainty
-nanopore error rates do not support.
-
-Everything the canonical schema requires is written here, and nothing about MMseqs2 leaves
-this file. The schema is docs/output-schema.md; check_assignment.py enforces it.
+A read resolves to the common ancestor of the taxa hit within a margin of its best bitscore.
 """
 
 import argparse
@@ -64,15 +57,8 @@ def main():
     )
 
 
-# --------------------------------------------------------------------------------------
-# From alignments to one taxon per read
-# --------------------------------------------------------------------------------------
-
-
 def resolve(path, min_identity, margin):
-    """Reads resolved to a taxon, counted. One pass, holding one read's hits at a time."""
-    # Counted per distinct candidate set rather than per read, so the common ancestor is
-    # computed a few hundred times instead of a few million.
+    # Counted per distinct candidate set so the common ancestor is not recomputed per read
     counts = defaultdict(float)
     for _read, hits in group_by_read(path, min_identity):
         best = max(bits for bits, _ in hits)
@@ -81,14 +67,11 @@ def resolve(path, min_identity, margin):
 
 
 def group_by_read(path, min_identity):
-    """
-    MMseqs2 writes a query's alignments together, so its hits can be gathered without
-    holding the whole file — which for a deep sample is millions of rows.
-    """
+    """Gather each read's hits; MMseqs2 writes a query's alignments together, so the file is streamed."""
     current, hits, seen = None, [], set()
     with path.open() as handle:
         for row in csv.reader(handle, delimiter="\t"):
-            # query, target, pident, bits, taxid — the --format-output of conf/modules.config
+            # query, target, pident, bits, taxid: --format-output in conf/modules.config
             if len(row) < 5:
                 continue
             read, identity, bits, taxid = row[0], float(row[2]), float(row[3]), int(row[4])
@@ -109,11 +92,6 @@ def group_by_read(path, min_identity):
         yield current, hits
 
 
-# --------------------------------------------------------------------------------------
-# The taxonomy the reference carries
-# --------------------------------------------------------------------------------------
-
-
 class Taxonomy:
     def __init__(self, path, ladder, groups):
         self.ladder = ladder
@@ -130,7 +108,6 @@ class Taxonomy:
         self._resolved = {}
 
     def lineage(self, taxid):
-        """From the root down to the taxon, itself included."""
         if taxid not in self._lineages:
             chain, seen = [], set()
             current = taxid
@@ -157,11 +134,7 @@ class Taxonomy:
         return shared[-1] if shared else None
 
     def feature_of(self, candidates):
-        """
-        The Feature a read resolves to: its candidates' common ancestor, walked up to the
-        finest rank the ladder names. A taxon merged into a Taxon Group is reported under
-        the group's identifier rather than the synthetic one the reference gave it.
-        """
+        """Common ancestor of the candidates at the finest ladder rank; a Taxon Group member reports the group's id."""
         if candidates not in self._resolved:
             ancestor = self.common_ancestor(candidates)
             self._resolved[candidates] = self._nearest_named(ancestor)
@@ -171,11 +144,7 @@ class Taxonomy:
         return self.groups.get(str(taxid), str(taxid))
 
     def _nearest_named(self, taxid):
-        """
-        NCBI is full of rankless nodes — and a Taxon Group leaves its members among them —
-        so a taxon that reaches no rank the ladder names is reported at the nearest one
-        above it, which is the coarser, true statement.
-        """
+        """Nearest ancestor on the ladder, since NCBI has many rankless nodes."""
         if taxid is None:
             return None
         for ancestor in reversed(self.lineage(taxid)):
@@ -184,7 +153,6 @@ class Taxonomy:
         return None
 
     def rows_for(self, feature):
-        """One row per rank the feature reaches, from the top of the ladder down."""
         taxid = self._taxid_of(feature)
         if taxid is None:
             return []
@@ -214,12 +182,7 @@ class Taxonomy:
 
 
 def read_groups(path):
-    """
-    The synthetic identifier a reference minted for a Taxon Group, and the taxa it stands
-    for. The identifier is internal to that reference — it moves whenever the taxonomy is
-    rebuilt — so the assignment publishes membership and uses the identifier only to
-    recognise the group in its own output.
-    """
+    """Map a reference's synthetic Taxon Group ids to group ids and members; synthetic ids change on rebuild."""
     if not path or not path.exists():
         return {}, {}
     recorded = json.loads(path.read_text()).get("taxon_groups", {})

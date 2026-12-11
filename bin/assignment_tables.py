@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-Write the five files of an Assignment.
-
-Every assigner's standardisation ends here, so that the thing four of them have in common —
-the shape — is written once rather than four times. What each of them supplies is only what
-it alone knows: how many reads each Feature carried, and what lineage the Feature has.
-
-The schema is docs/output-schema.md and check_assignment.py enforces it.
-"""
+"""Write the five files of an Assignment (docs/output-schema.md), shared by every assigner."""
 
 import csv
 import json
@@ -58,7 +50,6 @@ def write_assignment(outdir, counts, lineages, samples, depths, identity, metada
 
 
 def _write_abundance(path, counts, features, samples):
-    """Features down, samples across, which is the shape phyloseq, vegan and ANCOM-BC2 take."""
     with path.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["feature_id"] + samples)
@@ -67,7 +58,6 @@ def _write_abundance(path, counts, features, samples):
 
 
 def _write_taxonomy(path, lineages, features):
-    """One row per Feature per Rank, so its shape does not change with the Taxonomy Scheme."""
     with path.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["feature_id", "rank_index", "rank", "taxon_id", "taxon"])
@@ -79,14 +69,7 @@ def _write_taxonomy(path, lineages, features):
 
 
 def _write_coverage(path, counts, lineages, features, samples, depths, ladder):
-    """
-    The share of a Sample's post-quality-control reads reaching each Rank.
-
-    Credited to the ranks a Feature actually names, not to a prefix of the ladder: real
-    taxonomies have gaps, and NCBI has a great many. Measured against reads rather than
-    against assigned mass, which is what lets it fall below 100% at the coarsest rank and so
-    reveal off-target amplification instead of hiding it.
-    """
+    """Share of each sample's reads reaching each rank; against reads, not assigned mass, so off-target shows."""
     reached = {rank: {sample: 0.0 for sample in samples} for rank in ladder}
     for feature in features:
         if feature == UNASSIGNED:
@@ -106,10 +89,7 @@ def _write_coverage(path, counts, lineages, features, samples, depths, ladder):
 
 
 def _write_samples(path, samples, metadata_path):
-    """
-    Whatever the metadata sheet carried, unchanged. A sample with no row still appears, with
-    empty values: blanks and controls should not have to be given invented ones.
-    """
+    """The metadata sheet unchanged; a sample with no row still appears, with empty values."""
     described, columns = {}, []
     if metadata_path and metadata_path.exists():
         with metadata_path.open(newline="") as handle:
@@ -125,13 +105,7 @@ def _write_samples(path, samples, metadata_path):
 
 
 def read_depths(path, marker):
-    """
-    The reads the assigner was given, which is what a sample's column sums to.
-
-    Not the reads that survived quality control, which is the column beside it: subsampling
-    draws to bound compute, and counting what it left behind as reads that reached no taxon
-    would put four fifths of a shallow run in the unassigned row.
-    """
+    """Reads the assigner was given (not those surviving QC, which subsampling reduces)."""
     depths = {}
     with path.open(newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
@@ -141,16 +115,12 @@ def read_depths(path, marker):
 
 
 def sample_of(path, suffix=".tsv"):
-    """
-    Standardisation is handed one file per sample, named for it. The suffix is the assigner's
-    to state: a sample name may contain dots, and may end in anything a sheet allows.
-    """
+    """Sample name from a per-sample file; the suffix is explicit because names may contain dots."""
     name = path.name
     return name[: -len(suffix)] if name.endswith(suffix) else name
 
 
 def identity_of(args, taxon_groups, manifest_path):
-    """What the tables cannot state about themselves."""
     reference = json.loads(manifest_path.read_text()) if manifest_path else {}
     for field in ("scheme", "ladder"):
         if reference.get(field) and reference[field] != getattr(args, field):

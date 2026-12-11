@@ -22,8 +22,7 @@ process STANDARDISE_EMU {
     script:
     def metadata_arg = metadata ? "--metadata ${metadata}" : ''
     def manifest_arg = manifest ? "--manifest ${manifest}" : ''
-    // The database's own taxonomy, so that a rank the database has an entry for is reported
-    // under that entry's identifier rather than under a path we invented for it
+    // The database's own taxonomy, so ranks it has entries for keep its identifiers
     def taxonomy_arg = db ? "--taxonomy ${db}/taxonomy.tsv" : ''
     """
     standardise_emu.py \\

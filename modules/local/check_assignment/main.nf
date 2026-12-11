@@ -18,9 +18,6 @@ process CHECK_ASSIGNMENT {
     task.ext.when == null || task.ext.when
 
     script:
-    // Run on every assignment of every run, not only in the test suite: four assigners will
-    // eventually write this shape, and a divergence should stop the run that produced it
-    // rather than be found later by whoever reads the tables.
     """
     check_assignment.py ${assignment} --depths ${depths}
     """

@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""
-Turn EMU's abundance report into a conforming Assignment.
-
-EMU distributes a read's mass across taxa by expectation-maximisation rather than assigning
-it to one, so its counts are fractional and no read has a single answer. It reports its own
-identifiers with the lineage inline, at whatever rank the database entry sits — a genus
-entry and a species entry are both ordinary rows — and it carries what it could not place
-in two rows of its own.
-
-Everything EMU does differently is absorbed here. The shape is written by
-assignment_tables.py, which every assigner's standardisation ends in.
-"""
+"""Turn EMU's abundance report into a conforming Assignment."""
 
 import argparse
 import csv
@@ -27,11 +16,7 @@ from assignment_tables import (  # noqa: E402
     write_assignment,
 )
 
-# EMU's own words for the mass it did not attribute to a taxon it reports: reads that aligned
-# to nothing, reads whose taxon the expectation-maximisation could not settle on, and reads
-# under its abundance floor. The last stays at zero while the floor does, which is how the
-# pipeline runs it — if it is ever not zero, someone has chosen a detection threshold, and
-# these tables say so by counting that mass as unassigned rather than hiding it.
+# EMU's rows for mass it did not attribute to a taxon; counted as unassigned
 NOT_PLACED = {"unmapped", "mapped_unclassified", "mapped_filtered"}
 
 
@@ -75,15 +60,7 @@ def main():
 
 
 def read_report(path, ladder):
-    """
-    EMU's report, one row per taxon plus its rows for what it could not place. Those are left
-    out: everything not attributed to a taxon is the unassigned row, and the tables are
-    written from the sample's depth so that it is counted exactly once.
-
-    The report mirrors whatever shape its database's taxonomy had, and the databases do not
-    agree: one carries a single `lineage` column, another a column per rank. Both are read
-    here into the one shape the rest of this file works in.
-    """
+    """EMU's report rows for taxa; unplaced rows are skipped as the writer derives unassigned from depth."""
     with path.open(newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         columns = reader.fieldnames or []
@@ -100,17 +77,7 @@ def read_report(path, ladder):
 
 
 def lineage_rows(lineage, ladder, native):
-    """
-    EMU writes the lineage as names alone. Where the database has an entry for a prefix of
-    it — and it has one for most, since entries sit at every rank — that entry's identifier
-    is the rank's. Where it has none, the rank is identified by the path down to it, which
-    is what the reference offers and which keeps two same-named genera under different
-    families apart, as a bare name would not.
-
-    Trailing empty fields are how EMU says the entry stops short of the finest rank. Empty
-    fields *within* a lineage are a gap, not an end: real taxonomies have them, and skipping
-    the rest would drop ranks the assigner did in fact resolve.
-    """
+    """Rank rows for a lineage; ids are the database's, else the path (a bare name conflates same-named genera)."""
     names = trim(field.strip() for field in lineage.split(";"))
     if len(names) > len(ladder):
         raise SystemExit(
@@ -135,11 +102,7 @@ def lineage_rows(lineage, ladder, native):
 
 
 def read_native_ids(taxonomy, ladder):
-    """
-    EMU's own identifier for every lineage its database describes. Entries sit at whatever
-    rank the database has them, so a genus usually has one of its own and not only the
-    species below it.
-    """
+    """EMU's own identifier for every lineage its database describes."""
     if not taxonomy or not taxonomy.exists():
         return {}
     native = {}
@@ -154,12 +117,7 @@ def read_native_ids(taxonomy, ladder):
 
 
 def lineage_shape(columns, ladder, where):
-    """
-    How to read a lineage out of a row. EMU mirrors its database's taxonomy, and the
-    databases do not agree: one carries a single semicolon-separated `lineage`, another a
-    column per rank — finest first, with ranks the ladder does not name. Reading by the
-    ladder's own names settles the order either way.
-    """
+    """Read a lineage from a single `lineage` column or one column per rank, ordered by the ladder."""
     if "lineage" in columns:
         return lambda row: [field.strip() for field in row["lineage"].split(";")]
     missing = [rank for rank in ladder if rank not in columns]
@@ -180,10 +138,7 @@ def trim(fields):
 
 
 def binomial(names, index, ladder):
-    """
-    EMU's species field is the epithet on its own — `amygdali`, not `Pseudomonas amygdali` —
-    which means nothing without the genus above it, so the two are put back together.
-    """
+    """Prefix a bare species epithet with its genus."""
     name = names[index]
     if ladder[index] != "species" or "genus" not in ladder:
         return name

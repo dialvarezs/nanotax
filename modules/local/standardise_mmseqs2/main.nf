@@ -23,8 +23,7 @@ process STANDARDISE_MMSEQS2 {
 
     script:
     def metadata_arg = metadata ? "--metadata ${metadata}" : ''
-    // A reference handed over by path need not carry one, and an empty path renders as a
-    // missing argument rather than an absent one
+    // A reference handed over by path may carry no manifest
     def manifest_arg = manifest ? "--manifest ${manifest} --taxon-groups ${manifest}" : ''
     """
     standardise_mmseqs2.py \\

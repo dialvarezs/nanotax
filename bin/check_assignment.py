@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""
-Assert that a directory is a conforming Assignment.
-
-Four writers will eventually produce this shape, one per assigner, and they diverge first on
-the boring things: whether an absent rank is a missing row or an empty cell, whether an
-identifier was stringified, whether `unassigned` was emitted at zero. This is the one place
-that says what the contract is, so every standardisation is checked against the same text.
-
-The contract itself is docs/output-schema.md.
-"""
+"""Assert that a directory is a conforming Assignment (docs/output-schema.md)."""
 
 import argparse
 import csv
@@ -48,11 +39,6 @@ def main():
         raise SystemExit(1)
 
     print(f"{args.assignment} conforms: {len(abundance)} features over {len(samples)} samples")
-
-
-# --------------------------------------------------------------------------------------
-# The files
-# --------------------------------------------------------------------------------------
 
 
 def read_identity(directory, problems):
@@ -137,7 +123,6 @@ def read_abundance(directory, problems):
 
 
 def check_abundance_order(features, problems):
-    """Sorted by feature_id, with unassigned last, so the file hashes the same way twice."""
     expected = sorted(f for f in features if f != UNASSIGNED)
     if UNASSIGNED in features:
         expected.append(UNASSIGNED)
@@ -185,13 +170,7 @@ def check_taxonomy_order(taxonomy, problems):
 
 
 def check_lineages_are_contiguous(taxonomy, problems):
-    """
-    A Feature names each rank at most once, and its rows climb.
-
-    They are emphatically not required to be contiguous: real taxonomies have gaps, and NCBI
-    has a great many — plenty of bacterial lineages carry a phylum and an order and no class
-    at all. Demanding an unbroken ladder would reject the taxonomy rather than the data.
-    """
+    """A Feature names each rank at most once, climbing; gaps are allowed since real taxonomies have them."""
     by_feature = {}
     for row in taxonomy:
         by_feature.setdefault(row["feature_id"], []).append(row["rank_index"])
@@ -238,11 +217,6 @@ def read_samples(directory, problems):
     return described
 
 
-# --------------------------------------------------------------------------------------
-# Between the files
-# --------------------------------------------------------------------------------------
-
-
 def check_taxonomy_against_ladder(taxonomy, ladder, problems):
     positions = {rank: index for index, rank in enumerate(ladder, start=1)}
     for row in taxonomy:
@@ -259,10 +233,7 @@ def check_taxonomy_against_ladder(taxonomy, ladder, problems):
 
 
 def check_coverage_against_ladder(coverage, ladder, problems):
-    """
-    Every rank of the ladder gets a row, including the ones nothing reached: a rank missing
-    from the table would be indistinguishable from a rank the scheme does not have.
-    """
+    """Every ladder rank gets a row, even one nothing reached."""
     reported = [(int(r["rank_index"]), r["rank"]) for r in coverage["rows"] if r["rank_index"].isdigit()]
     expected = list(enumerate(ladder, start=1))
     if reported != expected:
@@ -273,8 +244,7 @@ def check_coverage_against_ladder(coverage, ladder, problems):
 
 def check_features_agree(abundance, taxonomy, problems):
     counted = set(abundance) - {UNASSIGNED}
-    # unassigned appearing here at all is reported where the lineage is read; leaving it in
-    # would say a second, wrong thing about it
+    # unassigned in the taxonomy is already reported where the lineage is read
     described = {row["feature_id"] for row in taxonomy} - {UNASSIGNED}
     for feature in sorted(counted - described):
         problems.append(f"'{feature}' is in abundance.tsv with no lineage in taxonomy.tsv")
@@ -283,12 +253,7 @@ def check_features_agree(abundance, taxonomy, problems):
 
 
 def check_coverage_follows(abundance, taxonomy, coverage, samples, depths_path, identity, problems):
-    """
-    Coverage is not an independent statement: it is what abundance and taxonomy already say,
-    divided by the sample's depth. Recomputing it here is the only way a wrong one is caught,
-    and it has been wrong before — credited to a prefix of the ladder rather than to the ranks
-    each Feature actually names.
-    """
+    """Recompute coverage from abundance and taxonomy, since it is not an independent statement."""
     if identity is None or not coverage["rows"]:
         return
     depths = read_depths_for(depths_path, identity.get("marker"))
@@ -316,9 +281,7 @@ def check_coverage_follows(abundance, taxonomy, coverage, samples, depths_path, 
 
 
 def read_depths_for(path, marker):
-    # The reads the assigner was given, not the reads that survived quality control. The two
-    # differ whenever a draw was taken to bound compute, and this check reading the wrong one
-    # is what let four fifths of a subsampled run be published as unassigned.
+    # The reads the assigner was given, not those surviving QC: they differ when a draw was taken
     if not path or not path.exists():
         return {}
     depths = {}
@@ -330,11 +293,7 @@ def read_depths_for(path, marker):
 
 
 def check_columns_sum_to_depth(abundance, samples, depths_path, identity, problems):
-    """
-    The invariant the whole table rests on: a sample's column sums to the reads that survived
-    quality control, not to the reads that were assigned. Without it, proportions taken from
-    two assignments of one sample mean different things.
-    """
+    """A sample's column sums to its depth, not to the assigned reads, so assignments stay comparable."""
     if not depths_path or not depths_path.exists() or identity is None:
         return
     depths = read_depths_for(depths_path, identity.get("marker"))
@@ -364,9 +323,6 @@ def check_samples_agree(samples, coverage, described, problems):
         problems.append(
             f"samples.tsv describes {described} and abundance.tsv holds {sorted(samples)}"
         )
-
-
-# --------------------------------------------------------------------------------------
 
 
 def read_table(path, problems):

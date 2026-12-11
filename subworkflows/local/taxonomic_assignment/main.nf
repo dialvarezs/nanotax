@@ -18,9 +18,7 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     def ch_mmseqs = ch_references.filter { row, _db, _manifest, _lineages -> row.assigner == 'mmseqs2' }
 
-    // Standardisation writes a lineage with an identifier at every rank, and no MMseqs2
-    // output carries one, so the reference has to. Said here rather than letting the task
-    // fail on a missing argument.
+    // MMseqs2 output has no lineage, so the reference must; fail here rather than in the task
     ch_mmseqs.filter { _row, _db, _manifest, lineages -> !lineages }.subscribe { row, _db, _m, _l ->
         error(
             "The reference behind '${row.assignment}' carries no lineages.tsv, so there is nothing to build a taxonomy from. " +
@@ -28,9 +26,7 @@ workflow TAXONOMIC_ASSIGNMENT {
         )
     }
 
-    // The cross product of a marker's samples with the plan rows serving it, joined on the
-    // marker rather than paired by position — which is what made the previous call run
-    // exactly once however many samples there were. See ADR 0007.
+    // Cross product of a marker's samples with the plan rows serving it, joined on marker (ADR 0007)
     def ch_searches = ch_reads
         .map { meta, fastq -> [meta.marker, meta, fastq] }
         .combine(
@@ -49,11 +45,8 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     MMSEQS_EASYSEARCH(ch_searches.reads, ch_searches.db)
 
-    // Back to one task per assignment, holding every sample of it. Sorted so that the group
-    // hashes the same way twice and -resume survives.
-    // Keyed by marker as well as assignment: one plan row expands to every marker serving
-    // its gene under the same name, and those are separate assignments that publish to
-    // separate directories. Grouping on the name alone would pool two markers' reads.
+    // One task per assignment; sorted so -resume survives.
+    // Keyed by marker too: one plan row expands to every marker serving its gene under the same name.
     def ch_by_assignment = MMSEQS_EASYSEARCH.out.tsv
         .map { meta, tsv -> [[meta.marker, meta.assignment], tsv] }
         .groupTuple(sort: true)
@@ -94,7 +87,6 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     STANDARDISE_EMU(ch_emu_by_assignment, ch_depths, ch_metadata)
 
-    // One check, whichever assigner wrote it: that is the point of there being a contract
     CHECK_ASSIGNMENT(
         STANDARDISE_MMSEQS2.out.assignment.mix(STANDARDISE_EMU.out.assignment),
         ch_depths,
@@ -104,11 +96,7 @@ workflow TAXONOMIC_ASSIGNMENT {
     assignments = CHECK_ASSIGNMENT.out.assignment
 }
 
-//
-// What standardisation needs to know about the assignment it is writing. The rank ladder
-// and the scheme come from the reference, because they are properties of the taxonomy the
-// identifiers belong to rather than of the tool that searched it.
-//
+// Ladder and scheme come from the reference: they belong to the taxonomy, not the tool
 def assignmentMeta(row) {
     return [
         id: row.assignment,
