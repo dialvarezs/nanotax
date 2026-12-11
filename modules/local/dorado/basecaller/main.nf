@@ -2,7 +2,7 @@ process DORADO_BASECALLER {
     label 'process_long'
     label 'process_gpu'
 
-    container 'nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
+    container 'docker.io/nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
     // A closure: a plain string is read before typed params have their defaults
     clusterOptions { "--gres=gpu:${params.dorado_basecalling_gpus}" }
 

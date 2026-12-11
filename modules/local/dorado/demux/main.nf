@@ -1,7 +1,7 @@
 process DORADO_DEMUX {
     label 'process_medium'
 
-    container 'nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
+    container 'docker.io/nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
 
     input:
     tuple val(meta), path(basecalled_reads)
