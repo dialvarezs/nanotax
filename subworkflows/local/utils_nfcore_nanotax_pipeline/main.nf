@@ -11,7 +11,6 @@
 include { UTILS_NFSCHEMA_PLUGIN   } from '../../nf-core/utils_nfschema_plugin'
 include { paramsSummaryMap        } from 'plugin/nf-schema'
 include { samplesheetToList       } from 'plugin/nf-schema'
-include { paramsHelp              } from 'plugin/nf-schema'
 include { completionEmail         } from '../../nf-core/utils_nfcore_pipeline'
 include { completionSummary       } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NFCORE_PIPELINE   } from '../../nf-core/utils_nfcore_pipeline'
@@ -26,18 +25,16 @@ include { UTILS_NEXTFLOW_PIPELINE } from '../../nf-core/utils_nextflow_pipeline'
 workflow PIPELINE_INITIALISATION {
     take:
     version // boolean: Display version and exit
-    validate_params // boolean: Boolean whether to validate parameters against the schema at runtime
+    validate_params // boolean: Validate parameters against the schema at runtime
     monochrome_logs // boolean: Do not use coloured log outputs
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir //  string: The output directory where the results will be saved
-    input //  string: Path to input samplesheet
+    input //    path: Path to input samplesheet
     help // boolean: Display help message and exit
     help_full // boolean: Show the full help message
     show_hidden // boolean: Show hidden parameters in the help message
 
     main:
-
-    ch_versions = channel.empty()
 
     //
     // Print version and exit if required and dump pipeline parameters to JSON file
@@ -50,16 +47,9 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
-    // Validate parameters and generate parameter summary to stdout
+    // Print help or the parameter summary
     //
-
-    def before_text = ""
-    def after_text = ""
-    if (monochrome_logs) {
-        before_text = before_text.replaceAll(/\033\[[0-9;]*m/, '')
-    }
-
-    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv --outdir <OUTDIR>"
+    def command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv --outdir <OUTDIR>"
 
     UTILS_NFSCHEMA_PLUGIN(
         workflow,
@@ -68,8 +58,8 @@ workflow PIPELINE_INITIALISATION {
         help,
         help_full,
         show_hidden,
-        before_text,
-        after_text,
+        "",
+        "",
         command,
         null,
     )
@@ -81,26 +71,40 @@ workflow PIPELINE_INITIALISATION {
         nextflow_cli_args
     )
 
-    channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, fastq, barcode, group, subgroup, subsubgroup ->
-            group = group ?: false
-            subgroup = subgroup ?: false
-            subsubgroup = subsubgroup ?: false
+    //
+    // Read the sheets and check everything that spans more than one row or file
+    //
+    def marker_geometry = readMarkers(params.markers)
+    def sample_rows = readSamplesheet(input)
+    def metadata_rows = readMetadata(params.metadata)
+    def plan_rows = readPlan(params.references, marker_geometry)
 
-            return [meta.id, meta + [barcode: barcode, group: group, subgroup: subgroup, subsubgroup: subsubgroup], fastq]
-        }
-        .groupTuple()
-        .map { samplesheet ->
-            validateInputSamplesheet(samplesheet)
-        }
-        .map { meta, fastqs ->
-            return [meta, fastqs.flatten()]
-        }
-        .set { ch_samplesheet }
+    validateInput(sample_rows, marker_geometry, metadata_rows, plan_rows)
+
+    def barcoded = sample_rows.every { it.barcode }
+    def assignments = plan_rows.collect { it.assignment }.unique()
+
+    log.info(
+        "Resolved ${sample_rows.size()} sample-marker-run row(s) over " +
+        "${sample_rows.collect { it.meta.marker }.unique().size()} marker(s) into " +
+        "${assignments.size()} assignment(s): ${assignments.join(', ')}"
+    )
+
+    // Locals may not share a name with an emit, so the channels are built up here. Plan rows
+    // for markers no sample used are dropped only now: validation needed to see them.
+    def used_markers = sample_rows.collect { it.meta.marker }.unique()
+    def ch_reads = channel.fromList(barcoded ? [] : sample_rows.collect { [it.meta, it.fastq] })
+    def ch_barcodes = channel.fromList(barcoded ? sample_rows.collect { [it.meta, it.barcode] } : [])
+    def ch_plan = channel.fromList(plan_rows.findAll { it.marker in used_markers })
+    def ch_metadata = channel.value(metadata_rows)
+    def ch_markers = channel.value(marker_geometry)
 
     emit:
-    samplesheet = ch_samplesheet
-    versions    = ch_versions
+    reads    = ch_reads
+    barcodes = ch_barcodes
+    plan     = ch_plan
+    metadata = ch_metadata
+    markers  = ch_markers
 }
 
 /*
@@ -119,7 +123,7 @@ workflow PIPELINE_COMPLETION {
     multiqc_report //  string: Path to MultiQC report
 
     main:
-    summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
+    def summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
     def multiqc_reports = multiqc_report.toList()
 
     //
@@ -148,55 +152,238 @@ workflow PIPELINE_COMPLETION {
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    FUNCTIONS
+    READING THE SHEETS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
 //
-// Validate channels from input samplesheet
+// Amplicon geometry, keyed by marker
 //
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
-
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    //def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    //if (!endedness_ok) {
-    //    error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
-    //}
-
-    return [metas[0], fastqs]
-}
-//
-// Generate methods description for MultiQC
-//
-def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def citation_text = [
-        "Tools used in the workflow included:",
-        "FastQC (Andrews 2010),",
-        "MultiQC (Ewels et al. 2016)",
-        ".",
-    ].join(' ').trim()
-
-    return citation_text
+def readMarkers(markers_csv) {
+    def rows = samplesheetToList(markers_csv, "${projectDir}/assets/schema_markers.json")
+    return rows.collectEntries { row -> [(row[0].marker): row[0]] }
 }
 
-def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def reference_text = [
-        "<li>Andrews S, (2010) FastQC, URL: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/).</li>",
-        "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>",
-    ].join(' ').trim()
-
-    return reference_text
+//
+// What was sequenced. Each entry is [meta, fastq, barcode], with the meta map of ADR 0007.
+// nf-schema yields an empty list for a column that is absent or blank, so it is normalised
+// to null here and never travels further.
+//
+def readSamplesheet(input_csv) {
+    if (!input_csv) {
+        error("No samplesheet given. Pass one with --input.")
+    }
+    def rows = samplesheetToList(input_csv, "${projectDir}/assets/schema_input.json")
+    return (0..<rows.size()).collect { i ->
+        def (meta, fastq, barcode) = rows[i]
+        def run = meta.run ?: null
+        [
+            // The line of the CSV, header included, so an error can point at it
+            line: i + 2,
+            meta: [
+                id: (run ? "${meta.sample}_${meta.marker}_${run}" : "${meta.sample}_${meta.marker}").toString(),
+                sample: meta.sample,
+                marker: meta.marker,
+                run: run,
+            ],
+            fastq: fastq ? resolveBeside(fastq, input_csv) : null,
+            barcode: barcode ?: null,
+        ]
+    }
 }
+
+//
+// A relative path in a sheet is resolved next to the sheet before the launch directory, so
+// a sheet written alongside its data keeps working wherever it is run from. Whether the
+// result exists is validateInput's business, so that every bad path is reported at once.
+//
+def resolveBeside(path_str, sheet) {
+    def beside = file(sheet).parent.resolve(path_str)
+    return beside.exists() ? beside : file(path_str)
+}
+
+//
+// What the specimens are. Parsed directly rather than through nf-schema, which drops any
+// column its schema does not declare — and free-form columns are the whole point here.
+//
+def readMetadata(metadata_csv) {
+    return metadata_csv ? file(metadata_csv, checkIfExists: true).splitCsv(header: true) : []
+}
+
+//
+// Which assignments to produce, one entry per plan row and marker it serves. Without a plan
+// sheet, EMU runs against its default database.
+//
+def readPlan(references_csv, markers) {
+    def rows = null
+    if (references_csv) {
+        rows = samplesheetToList(references_csv, "${projectDir}/assets/schema_references.json").collect { row ->
+            def (meta, path) = row
+            meta + [path: path ? resolveBeside(path, references_csv) : null]
+        }
+    }
+    else {
+        rows = [[assignment: 'emu-default', assigner: 'emu', preset: 'default', path: null]]
+        log.info("No --references given; assigning with EMU against its default database.")
+    }
+
+    return rows.collectMany { row ->
+        def preset = params.reference_catalog[row.assigner]?.get(row.preset)
+        if (!preset) {
+            return [row]
+        }
+        def served = markers.findAll { _name, marker -> marker.gene == preset.gene }
+        // A row serving no marker is kept, without one, so validation can report it rather
+        // than have the assignment disappear
+        served
+            ? served.collect { name, _marker -> row + preset + [marker: name] }
+            : [row + preset]
+    }
+}
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    VALIDATION ACROSS ROWS AND FILES
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+//
+// Everything nf-schema cannot express, because it spans rows or files. All problems are
+// collected and reported together: fixing a samplesheet one error per run is miserable.
+//
+def validateInput(samples, markers, metadata, plan) {
+    def errors = []
+    def used_markers = samples.collect { it.meta.marker }.unique()
+
+    // -- Reads --
+    samples.findAll { !it.fastq && !it.barcode }.each { row ->
+        errors << "Line ${row.line} of the samplesheet gives neither a fastq nor a barcode."
+    }
+    samples.findAll { it.fastq && it.barcode }.each { row ->
+        errors << "Line ${row.line} of the samplesheet gives both a fastq and a barcode; give one."
+    }
+    samples.findAll { it.fastq && !it.fastq.exists() }.each { row ->
+        errors << "Line ${row.line}: reads not found at '${row.fastq}'. A relative path is looked for next to the samplesheet first, then in the launch directory."
+    }
+
+    // -- Samplesheet against the markers sheet --
+    def unknown_markers = used_markers - markers.keySet()
+    if (unknown_markers) {
+        errors << "Samplesheet uses markers absent from ${params.markers}: ${unknown_markers.join(', ')}"
+    }
+    markers.findAll { _name, m -> m.min_length > m.max_length }.each { name, m ->
+        errors << "Marker '${name}' has a length window of ${m.min_length}-${m.max_length}, which excludes every read."
+    }
+
+    // -- Identities --
+    def duplicate_ids = samples.collect { it.meta.id }.countBy { it }.findAll { _id, n -> n > 1 }
+    duplicate_ids.each { id, _n ->
+        errors << "Two samplesheet rows derive the same identity '${id}'. Sample, marker and run are joined with '_', so they cannot themselves contain one where that would collide."
+    }
+    def duplicate_barcodes = samples.findAll { it.barcode }.collect { it.barcode }.countBy { it }.findAll { _b, n -> n > 1 }
+    duplicate_barcodes.each { barcode, n ->
+        errors << "Barcode '${barcode}' is claimed by ${n} samplesheet rows; each barcode holds the reads of one library."
+    }
+
+    // -- Runs. The column is read from the header rather than inferred from the values,
+    // because a column left blank in every row is a job half done, not an absent column --
+    def with_run = samples.count { it.meta.run }
+    // A spreadsheet may save the header with a byte-order mark or quoted names
+    def header = file(params.input).withReader { it.readLine() }.replace('\uFEFF', '')
+    def has_run_column = 'run' in header.split(',')*.trim()*.replaceAll(/^"|"$/, '')
+    if (has_run_column && with_run < samples.size()) {
+        errors << "The 'run' column is filled in ${with_run} of ${samples.size()} samplesheet rows. Fill it in every row or drop the column."
+    }
+
+    // -- Basecalling --
+    def barcoded = samples.count { it.barcode }
+    if (barcoded > 0 && barcoded < samples.size()) {
+        errors << "The samplesheet mixes ${barcoded} barcode rows with ${samples.size() - barcoded} fastq rows. Basecalling reads one POD5 directory, so a run is either all barcodes or all fastq."
+    }
+    if (barcoded && with_run) {
+        errors << "Barcode rows cannot carry a 'run': basecalling reads a single POD5 directory. Merge several runs by supplying their fastq instead."
+    }
+    if (barcoded && !params.dorado_pod5_dir) {
+        errors << "The samplesheet gives barcodes, so the reads have to be basecalled. Say where the signal is with --dorado_pod5_dir."
+    }
+
+    // -- Assignment plan against the catalog and the markers --
+    plan.findAll { !it.gene }.each { row ->
+        def known = params.reference_catalog[row.assigner]?.keySet()?.join(', ')
+        errors << "Assignment '${row.assignment}' names preset '${row.preset}', which the catalog does not define for ${row.assigner}. Known presets: ${known ?: 'none'}."
+    }
+    plan.findAll { it.gene }.groupBy { it.assignment }.each { name, rows ->
+        if (!rows.any { it.marker in used_markers }) {
+            errors << "Assignment '${name}' targets the ${rows[0].gene} gene, which no marker in the samplesheet uses."
+        }
+    }
+    def served = plan.findAll { it.gene }.collect { it.marker }.unique()
+    def unserved = used_markers.intersect(markers.keySet()) - served
+    if (unserved) {
+        errors << "No assignment covers marker(s) ${unserved.join(', ')}. Add a plan row whose preset serves the gene they target."
+    }
+
+    // -- Metadata and the comparisons drawn from it --
+    def factors = params.comparison_factors?.tokenize(',')*.trim()?.findAll()?.unique() ?: []
+    if (factors && !params.metadata) {
+        errors << "--comparison_factors was given without --metadata; there are no columns to compare by."
+    }
+    if (params.metadata && !metadata) {
+        errors << "The metadata sheet ${params.metadata} has a header but no rows."
+    }
+    if (metadata) {
+        def columns = metadata.first().keySet()
+        if (!('sample' in columns)) {
+            errors << "The metadata sheet has no 'sample' column."
+        }
+        def duplicate_samples = metadata.collect { it.sample }.countBy { it }.findAll { _s, n -> n > 1 }
+        duplicate_samples.each { sample, n ->
+            errors << "Sample '${sample}' has ${n} metadata rows. A specimen is described once, so that two markers cannot give it contradictory attributes."
+        }
+        def missing_factors = factors - columns
+        if (missing_factors) {
+            errors << "--comparison_factors names columns absent from the metadata sheet: ${missing_factors.join(', ')}. It has: ${columns.join(', ')}."
+        }
+        if (factors && !samples.collect { it.meta.sample }.intersect(metadata.collect { it.sample })) {
+            errors << "No samplesheet sample has a metadata row, so there is nothing to compare by ${factors.join(', ')}. Check that both sheets spell the sample names the same way."
+        }
+    }
+    if (factors.size() > 1 && !params.da_formula) {
+        errors << "With ${factors.size()} comparison factors the differential-abundance model is ambiguous. Give one with --da_formula, e.g. '~ ${factors.join(' + ')}'."
+    }
+    if (params.da_formula && !factors) {
+        errors << "--da_formula was given without --comparison_factors."
+    }
+
+    if (errors) {
+        error("Input validation failed:\n" + errors.collect { "  - ${it}" }.join('\n'))
+    }
+
+    // -- Things worth saying but not worth failing over --
+    if (metadata) {
+        def described = metadata.collect { it.sample }
+        def undescribed = samples.collect { it.meta.sample }.unique() - described
+        if (undescribed) {
+            log.warn("${undescribed.size()} sample(s) have no metadata row and will sit out the grouped analyses: ${undescribed.join(', ')}")
+        }
+        def unsequenced = described - samples.collect { it.meta.sample }.unique()
+        if (unsequenced) {
+            log.warn("${unsequenced.size()} metadata row(s) name samples absent from the samplesheet: ${unsequenced.join(', ')}")
+        }
+        if (!factors) {
+            log.warn("Metadata was given without --comparison_factors: it will annotate the published tables, but no grouped analysis will run.")
+        }
+    }
+}
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    METHODS DESCRIPTION FOR MULTIQC
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
 
 def methodsDescriptionText(mqc_methods_yaml) {
-    // Convert  to a named map so can be used as with familiar NXF ${workflow} variable syntax in the MultiQC YML file
+    // Convert to a named map so can be used as with familiar NXF ${workflow} variable syntax in the MultiQC YML file
     def meta = [:]
     meta.workflow = workflow.toMap()
     meta["manifest_map"] = workflow.manifest.toMap()
@@ -218,14 +405,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     }
     meta["nodoi_text"] = meta.manifest_map.doi ? "" : "<li>If available, make sure to update the text to include the Zenodo DOI of version of the pipeline used. </li>"
 
-    // Tool references
     meta["tool_citations"] = ""
     meta["tool_bibliography"] = ""
-
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
-
 
     def methods_text = mqc_methods_yaml.text
 

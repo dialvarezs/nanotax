@@ -1,0 +1,25 @@
+{
+    "-profile test": {
+        "content": [
+            {
+                "Workflow": {
+                    "catg-umag/nanotax": "v1.0.0dev"
+                }
+            },
+            [
+                "multiqc",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/nanotax_software_mqc_versions.yml"
+            ],
+            [
+                
+            ]
+        ],
+        "timestamp": "2026-08-07T09:18:29.911811322",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
