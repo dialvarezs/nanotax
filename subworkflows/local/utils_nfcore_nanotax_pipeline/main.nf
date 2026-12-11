@@ -90,8 +90,7 @@ workflow PIPELINE_INITIALISATION {
         "${assignments.size()} assignment(s): ${assignments.join(', ')}"
     )
 
-    // Locals may not share a name with an emit, so the channels are built up here. Plan rows
-    // for markers no sample used are dropped only now: validation needed to see them.
+    // Plan rows for unused markers are dropped after validation, which reports them
     def used_markers = sample_rows.collect { it.meta.marker }.unique()
     def ch_reads = channel.fromList(barcoded ? [] : sample_rows.collect { [it.meta, it.fastq] })
     def ch_barcodes = channel.fromList(barcoded ? sample_rows.collect { [it.meta, it.barcode] } : [])
@@ -165,9 +164,7 @@ def readMarkers(markers_csv) {
 }
 
 //
-// What was sequenced. Each entry is [meta, fastq, barcode], with the meta map of ADR 0007.
-// nf-schema yields an empty list for a column that is absent or blank, so it is normalised
-// to null here and never travels further.
+// Each entry is [meta, fastq, barcode]. nf-schema yields [] for a blank column; it becomes null here.
 //
 def readSamplesheet(input_csv) {
     if (!input_csv) {
@@ -193,9 +190,7 @@ def readSamplesheet(input_csv) {
 }
 
 //
-// A relative path in a sheet is resolved next to the sheet before the launch directory, so
-// a sheet written alongside its data keeps working wherever it is run from. Whether the
-// result exists is validateInput's business, so that every bad path is reported at once.
+// A relative path resolves next to the sheet first, then the launch directory
 //
 def resolveBeside(path_str, sheet) {
     def beside = file(sheet).parent.resolve(path_str)
@@ -203,16 +198,14 @@ def resolveBeside(path_str, sheet) {
 }
 
 //
-// What the specimens are. Parsed directly rather than through nf-schema, which drops any
-// column its schema does not declare — and free-form columns are the whole point here.
+// Parsed directly: nf-schema would drop the free-form columns
 //
 def readMetadata(metadata_csv) {
     return metadata_csv ? file(metadata_csv, checkIfExists: true).splitCsv(header: true) : []
 }
 
 //
-// Which assignments to produce, one entry per plan row and marker it serves. Without a plan
-// sheet, EMU runs against its default database.
+// One entry per plan row and marker it serves. Without a plan sheet, EMU runs against its default database.
 //
 def readPlan(references_csv, markers) {
     def rows = null
@@ -233,8 +226,7 @@ def readPlan(references_csv, markers) {
             return [row]
         }
         def served = markers.findAll { _name, marker -> marker.gene == preset.gene }
-        // A row serving no marker is kept, without one, so validation can report it rather
-        // than have the assignment disappear
+        // A row serving no marker is kept, so validation can report it
         served
             ? served.collect { name, _marker -> row + preset + [marker: name] }
             : [row + preset]
@@ -248,8 +240,7 @@ def readPlan(references_csv, markers) {
 */
 
 //
-// Everything nf-schema cannot express, because it spans rows or files. All problems are
-// collected and reported together: fixing a samplesheet one error per run is miserable.
+// Checks that span rows or files. All problems are reported together.
 //
 def validateInput(samples, markers, metadata, plan) {
     def errors = []
@@ -285,17 +276,16 @@ def validateInput(samples, markers, metadata, plan) {
         errors << "Barcode '${barcode}' is claimed by ${n} samplesheet rows; each barcode holds the reads of one library."
     }
 
-    // -- Runs. The column is read from the header rather than inferred from the values,
-    // because a column left blank in every row is a job half done, not an absent column --
+    // -- Runs. Read from the header: a run column blank in every row is an error --
     def with_run = samples.count { it.meta.run }
-    // A spreadsheet may save the header with a byte-order mark or quoted names
+    // Spreadsheets may add a byte-order mark or quotes
     def header = file(params.input).withReader { it.readLine() }.replace('\uFEFF', '')
     def has_run_column = 'run' in header.split(',')*.trim()*.replaceAll(/^"|"$/, '')
     if (has_run_column && with_run < samples.size()) {
         errors << "The 'run' column is filled in ${with_run} of ${samples.size()} samplesheet rows. Fill it in every row or drop the column."
     }
 
-    // -- Read counts and quality floors: the schema states the ranges, but is not enforced --
+    // -- Read counts and quality floors --
     ['min_reads', 'subsample_reads', 'dorado_qscore_filter'].findAll { params[it] < 0 }.each {
         errors << "--${it} is ${params[it]}; it cannot be negative."
     }

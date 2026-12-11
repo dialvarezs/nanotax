@@ -7,18 +7,15 @@ include { DORADO_DEMUX                         } from '../../../modules/local/do
 
 workflow BASECALLING {
     take:
-    ch_pod5_dir // channel: [ val(meta), path(pod5_dir) ]
-    ch_barcodes // channel: [ val(meta), val(barcode) ]
+    ch_pod5_dir   // channel: [ val(meta), path(pod5_dir) ]
+    ch_barcodes   // channel: [ val(meta), val(barcode) ]
     barcoding_kit // string: dorado barcoding kit name
     qscore_filter // integer: quality floor before demultiplexing, 0 to leave it to the marker
 
     main:
     DORADO_BASECALLER(ch_pod5_dir)
 
-    // A quality floor here applies before anyone knows which marker a read belongs to, so
-    // it is off by default and the marker's own window does the filtering. When it is
-    // asked for, the reads are rewritten; when it is not, they go to demultiplexing as
-    // they came out. No index is requested: these reads are not aligned to anything.
+    // Off by default: the marker's own window filters later, once the marker is known
     def ch_to_demux = DORADO_BASECALLER.out.reads
     if (qscore_filter > 0) {
         BASECALL_FILTER(
@@ -31,22 +28,15 @@ workflow BASECALLING {
         ch_to_demux = BASECALL_FILTER.out.bam
     }
 
-    // Sorted so that the sheet, and therefore the demultiplexing task, hashes the same way
-    // twice regardless of the order the samplesheet rows arrived in.
     def ch_sample_sheet = ch_barcodes
         .collectFile(name: 'sample_sheet.csv', keepHeader: true, sort: true) { meta, barcode ->
             "alias,barcode,kit,experiment_id,position_id\n${meta.id},${barcode},${barcoding_kit},,\n"
         }
         .first()
 
-    // Demultiplexing reads the quality-filtered reads, not the raw basecaller output: the
-    // filter used to be computed and then dropped on the floor.
     DORADO_DEMUX(ch_to_demux, ch_sample_sheet, barcoding_kit)
 
-    // Dorado names each output directory after the alias it was given, which is meta.id.
-    // Kept with remainder so a barcode that demultiplexed to nothing is said out loud
-    // rather than quietly leaving the run. Reads under no alias (unclassified) match no
-    // barcode and are dropped; two files under one alias fail rather than lose one.
+    // Dorado names each directory after its alias (meta.id); remainder keeps empty barcodes to report them
     def ch_matched = DORADO_DEMUX.out.classified
         .flatMap { _meta, fastqs -> fastqs.collect { fastq -> [fastq.parent.name, fastq] } }
         .join(ch_barcodes.map { meta, barcode -> [meta.id, meta, barcode] }, remainder: true, failOnDuplicate: true)

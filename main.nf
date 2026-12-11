@@ -18,26 +18,23 @@ params {
     // Sample metadata: a sample column plus any number of free-form columns
     metadata: Path?
 
-    // Assignment plan: assigner, name, preset and an optional path to a built reference.
-    // Without it, EMU runs against its default database
+    // Assignment plan; without it, EMU runs against its default database
     references: Path?
 
-    // POD5 directory to basecall. Required when the samplesheet gives barcodes rather than
-    // fastq, and a single directory because basecalling reads one run
+    // POD5 directory, required when the samplesheet gives barcodes
     dorado_pod5_dir: Path?
 
     // Basecalling
     dorado_basecalling_gpus: Integer = 1
     dorado_basecalling_model: String = 'hac'
-    // A quality floor applied before demultiplexing, when a read's marker is not yet known.
-    // 0 leaves quality entirely to the marker's own window
+    // Quality floor before demultiplexing; 0 leaves it to the marker's window
     dorado_qscore_filter: Integer = 0
     dorado_barcoding_kit: String = 'SQK-16S114-24'
 
-    // Reads to draw at random once filtering is done, to bound compute. 0 keeps all of them
+    // Reads to draw at random after filtering; 0 keeps all
     subsample_reads: Integer = 0
 
-    // Depth, counted after quality control, below which a sample is excluded and reported
+    // Reads after quality control below which a sample is excluded
     min_reads: Integer = 5000
 
     // Amplicon geometry: marker, gene, min_length, max_length, min_qscore
@@ -68,8 +65,7 @@ params {
     help_full: Boolean = false
     show_hidden: Boolean = false
     version: Boolean = false
-    // Types and defaults are enforced by the params block above; this only re-checks them
-    // against nextflow_schema.json, which exists for --help
+    // Off: the schema check flags reference_catalog, which is internal config. Ranges are checked in validateInput.
     validate_params: Boolean = false
 }
 

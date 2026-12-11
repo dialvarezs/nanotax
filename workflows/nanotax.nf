@@ -1,8 +1,8 @@
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
+IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
+ */
 
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 
@@ -16,22 +16,22 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_nano
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    RUN MAIN WORKFLOW
+RUN MAIN WORKFLOW
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
+ */
 
 workflow NANOTAX {
     take:
-    ch_reads // channel: [ val(meta), path(fastq) ]
-    ch_barcodes // channel: [ val(meta), val(barcode) ]
-    ch_plan // channel: val(assignment)
-    ch_metadata // channel: val(list of metadata rows)
-    ch_markers // channel: val(map of marker to geometry)
-    pod5_dir //    path: POD5 directory to basecall, or null
-    barcoding_kit // string: dorado barcoding kit
-    qscore_filter // integer: quality floor before demultiplexing, 0 to leave it to the marker
-    subsample_reads // integer: reads to draw at random, 0 to keep all of them
-    min_reads // integer: depth below which a sample is excluded
+    ch_reads                    // channel: [ val(meta), path(fastq) ]
+    ch_barcodes                 // channel: [ val(meta), val(barcode) ]
+    ch_plan                     // channel: val(assignment)
+    ch_metadata                 // channel: val(list of metadata rows)
+    ch_markers                  // channel: val(map of marker to geometry)
+    pod5_dir                    //    path: POD5 directory to basecall, or null
+    barcoding_kit               // string: dorado barcoding kit
+    qscore_filter               // integer: quality floor before demultiplexing, 0 to leave it to the marker
+    subsample_reads             // integer: reads to draw at random, 0 to keep all of them
+    min_reads                   // integer: depth below which a sample is excluded
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -40,8 +40,7 @@ workflow NANOTAX {
     main:
 
     //
-    // Basecalling, when the samplesheet gave barcodes rather than fastq. Validation makes
-    // the two mutually exclusive, so exactly one of these channels carries anything.
+    // Basecalling, when the samplesheet gives barcodes
     //
     def ch_all_reads = ch_reads
     if (pod5_dir) {
