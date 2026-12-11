@@ -2,11 +2,8 @@ process DORADO_BASECALLER {
     label 'process_long'
     label 'process_gpu'
 
-    container 'ghcr.io/dialvarezs/containers/dorado:1.2.0'
-    // A closure, so it is resolved when the task is submitted. A directive given a plain
-    // string is evaluated as the process is defined, which is before the typed params block
-    // has supplied its defaults — the parameter reads as undefined and a run that never
-    // passed --dorado_basecalling_gpus asks SLURM for `--gres=gpu:null`.
+    container 'nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
+    // A closure: a plain string is read before typed params have their defaults
     clusterOptions { "--gres=gpu:${params.dorado_basecalling_gpus}" }
 
     input:

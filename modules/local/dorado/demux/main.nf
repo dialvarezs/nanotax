@@ -1,7 +1,7 @@
 process DORADO_DEMUX {
     label 'process_medium'
 
-    container 'ghcr.io/dialvarezs/containers/dorado:1.2.0'
+    container 'nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
 
     input:
     tuple val(meta), path(basecalled_reads)
@@ -9,8 +9,7 @@ process DORADO_DEMUX {
     val kit_name
 
     output:
-    // Unclassified reads come out too; the caller drops them by their directory name.
-    // Optional, so a run where no barcode carried reads reaches the caller's warning.
+    // Optional, so a run with no reads reaches the caller's warning
     tuple val(meta), path('demultiplexed/**/*.fastq'), emit: classified, optional: true
     tuple val("${task.process}"), val('dorado'), eval('dorado --version 2>&1'), topic: versions, emit: versions_dorado
 
@@ -29,7 +28,6 @@ process DORADO_DEMUX {
     """
 
     stub:
-    // One file per alias in the sample sheet, plus the unclassified reads, as dorado lays them out
     """
     for alias in \$(tail -n +2 ${sample_sheet} | cut -d, -f1) unclassified; do
         mkdir -p demultiplexed/\$alias
