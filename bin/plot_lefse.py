@@ -51,10 +51,10 @@ def plot_lefse(df:pd.DataFrame, conditions: list, name_plot:str):
         fig, ax = plt.subplots(figsize=(6,12))
         # plot a bar chart
         sns.barplot(
-            x="value", 
-            y=var_to_plot, 
-            data=df, 
-            estimator=sum, 
+            x="value",
+            y=var_to_plot,
+            data=df,
+            estimator=sum,
             ax=ax,
             palette=["#69b3a2" if x>0 else '#4374B3' for x in df["value"]])
 
@@ -62,7 +62,7 @@ def plot_lefse(df:pd.DataFrame, conditions: list, name_plot:str):
 
         ax.set_xlabel("LDA score (log 10)", fontsize=12, color="#6b6b6b")
         ax.set_ylabel("", fontsize=12)
-        ax.tick_params(axis='x', colors='#7C7E7C') 
+        ax.tick_params(axis='x', colors='#7C7E7C')
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
         ax.spines['left'].set_visible(False)
@@ -72,8 +72,8 @@ def plot_lefse(df:pd.DataFrame, conditions: list, name_plot:str):
         ax.spines['bottom'].set_color('#7C7E7C')
         for i, (value, description) in enumerate(zip(df["value"], df[var_to_plot])):
             x = value + 1 if value > 0 else value - 2  # Ajuste la posición x según el valor
-            ha = 'left' if value < 0 else 'right' 
-            extra = 0.1 if value < 0 else -0.1 
+            ha = 'left' if value < 0 else 'right'
+            extra = 0.1 if value < 0 else -0.1
             ax.annotate(description, (0+extra, i), va='center', fontsize=10, ha=ha, color="#6b6b6b")
 
         ax.set_yticks([])
@@ -102,10 +102,9 @@ def main(argv=None):
                         color=np.where(df["condition"] == conditions[1], "blue","red"),
                         pathway = lambda x: x["feature"].str.replace("_","-"),
                         ).sort_values(by="value", ascending=False)
-        
+
         plot_lefse(df, conditions, args.lefse_input)
         df.filter(items=["feature","condition","value"]).to_csv(f"{args.lefse_input}_lefse_df.csv", index=False)
 
 if __name__ == "__main__":
     sys.exit(main())
-

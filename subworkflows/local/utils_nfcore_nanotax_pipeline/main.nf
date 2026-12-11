@@ -315,6 +315,9 @@ def validateInput(samples, markers, metadata, plan) {
             errors << "Assignment '${name}' targets the ${rows[0].gene} gene, which no marker in the samplesheet uses."
         }
     }
+    plan.findAll { it.path && !it.path.exists() }.unique { it.assignment }.each { row ->
+        errors << "Assignment '${row.assignment}' points at '${row.path}', which does not exist. A relative path is looked for next to the references sheet first, then in the launch directory."
+    }
     def served = plan.findAll { it.gene }.collect { it.marker }.unique()
     def unserved = used_markers.intersect(markers.keySet()) - served
     if (unserved) {

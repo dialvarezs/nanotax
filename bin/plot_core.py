@@ -4,9 +4,9 @@
 import numpy as np
 import pandas as pd
 import argparse
-import logging 
+import logging
 import plotly.graph_objects as go
-import plotly.express as px 
+import plotly.express as px
 import sys
 import json
 import glob as glob
@@ -29,14 +29,14 @@ def parse_args(argv=None):
         "--groups",
         required=False,
         help="groups dict",
-    ) 
+    )
     parser.add_argument(
         "-tax",
         "--taxlineage_csv",
         required=True,
         metavar="FILE",
         help="Input file",
-    )  
+    )
     return parser.parse_args(argv)
 
 
@@ -63,7 +63,7 @@ def generate_core_plot(df_input:str,columns_to_core:list=[] ,group:str = " " ,co
 
         df_subset = df_subset.query(f"{level} in @shared")
         df_subset= df_subset.groupby(level).sum().reset_index()
-        df_subset["value"] = df_subset.set_index(level).mean(axis=1).reset_index()[0] 
+        df_subset["value"] = df_subset.set_index(level).mean(axis=1).reset_index()[0]
         df_subset = df_subset.filter(items=[level,"value"])
         if(level == "species"):
             df_subset = df_subset.query("~species.str.contains('mixed')")
@@ -92,14 +92,14 @@ def generate_core_plot(df_input:str,columns_to_core:list=[] ,group:str = " " ,co
     fig=go.Figure(
         data=go.Sunburst(
             ids=df["node_names"],
-            labels=df["node_names"], 
+            labels=df["node_names"],
             parents=df["node_parent"],
             values=df["node_counts"],
             branchvalues="total",
             marker=dict(colors=colors,
                 )
         ),
-        
+
     )
     fig.update_layout(
         autosize=False,
@@ -108,7 +108,7 @@ def generate_core_plot(df_input:str,columns_to_core:list=[] ,group:str = " " ,co
     fig.update_traces(textfont=dict(
             size=14,color="white"
         ))
-    
+
     fig.write_image(f"core_{group}.pdf")
 
 
@@ -141,8 +141,7 @@ def main(argv=None):
         samples_group = samples_group.keys()
         generate_core_plot(df_merge,list(samples_group),group,categories=cat)
 
-    
+
 
 if __name__ == "__main__":
     sys.exit(main())
-

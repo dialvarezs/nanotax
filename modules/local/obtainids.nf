@@ -9,7 +9,7 @@ process OBTAIN_IDS {
     tuple val(meta), path("${meta.id}_ids.txt"), emit: ids
     // path "versions.yml"           , emit: versions
 
-    script:    
+    script:
     """
     cat ${abundance_table} | tail -n +2 | awk -F '\t' '{print \$1}' > ${meta.id}_ids.txt
     """

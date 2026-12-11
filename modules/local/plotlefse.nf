@@ -14,7 +14,7 @@ process PLOT_LEFSE {
 
     script:
     """
-    plot_lefse.py -i ${lefse_results} 
+    plot_lefse.py -i ${lefse_results}
 
     """
 

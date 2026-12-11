@@ -43,6 +43,11 @@ params {
     // Taxa a marker cannot separate, merged into a reference when it is built
     taxon_groups: Path = "${projectDir}/assets/taxon_groups.csv"
 
+    // References built by an earlier run, to reuse instead of building again. Whatever this
+    // run builds is published to <outdir>/databases in the same layout, so populating it is
+    // a copy
+    reference_cache: Path?
+
     // Metadata columns to compare samples by, comma-separated
     comparison_factors: String?
 
@@ -101,6 +106,8 @@ workflow {
         params.dorado_qscore_filter,
         params.subsample_reads,
         params.min_reads,
+        params.reference_cache,
+        params.taxon_groups,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -117,6 +124,8 @@ workflow {
     )
 
     publish:
+    databases  = NANOTAX.out.databases
+    provenance = NANOTAX.out.provenance
     qc_reads   = NANOTAX.out.qc_reads
     qc_reports = NANOTAX.out.qc_reports
     qc_depth   = NANOTAX.out.qc_depth
@@ -133,6 +142,18 @@ workflow {
 */
 
 output {
+    // Anything built this run, laid out exactly as --reference_cache is searched, so that
+    // populating a cache for the next run is a plain copy
+    databases {
+        path { meta, _files -> "databases/${meta.assigner}/${meta.preset}" }
+        mode 'copy'
+    }
+
+    // Which reference each assignment rests on, and where it came from
+    provenance {
+        path 'pipeline_info'
+    }
+
     // The reads every assignment will read, one file per sample and marker
     qc_reads {
         path { meta, _fastq -> "qc/reads/${meta.marker}" }

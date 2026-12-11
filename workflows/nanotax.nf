@@ -7,6 +7,7 @@ IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 
 include { BASECALLING            } from '../subworkflows/local/basecalling/main'
+include { PREPARE_REFERENCES     } from '../subworkflows/local/prepare_references/main'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control/main'
 
 include { paramsSummaryMap       } from 'plugin/nf-schema'
@@ -32,6 +33,8 @@ workflow NANOTAX {
     qscore_filter               // integer: quality floor before demultiplexing, 0 to leave it to the marker
     subsample_reads             // integer: reads to draw at random, 0 to keep all of them
     min_reads                   // integer: depth below which a sample is excluded
+    reference_cache             //    path: references built by an earlier run, or null
+    taxon_groups                //    path: the taxon group table
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -57,6 +60,11 @@ workflow NANOTAX {
     // Quality control
     //
     QUALITY_CONTROL(ch_all_reads, ch_markers, subsample_reads, min_reads)
+
+    //
+    // References: a path in the plan wins, then the cache, then it is built
+    //
+    PREPARE_REFERENCES(ch_plan, reference_cache, taxon_groups)
 
     ch_multiqc_files = QUALITY_CONTROL.out.reports
 
@@ -117,6 +125,13 @@ workflow NANOTAX {
     )
 
     emit:
+    references = PREPARE_REFERENCES.out.references
+    databases  = PREPARE_REFERENCES.out.published
+    provenance = PREPARE_REFERENCES.out.provenance.collectFile(
+        name: 'references.tsv',
+        seed: "assignment\tassigner\tpreset\tscheme\torigin\tversion\n",
+        sort: true,
+    )
     qc_reads   = QUALITY_CONTROL.out.reads
     qc_reports = QUALITY_CONTROL.out.reports
     qc_depth   = QUALITY_CONTROL.out.depth.collectFile(

@@ -19,13 +19,13 @@ P2,16S-V1V9,fc1,/data/P2_16S_fc1.fastq.gz
 P2,16S-V1V9,fc2,/data/P2_16S_fc2.fastq.gz
 ```
 
-| Column    | Description                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `sample`  | The specimen. Repeated across markers and runs, and it is the unit that appears in the results.                                |
-| `marker`  | Which primer set was amplified. Must name a row of the markers sheet; ships with `16S-V1V9`.                                    |
+| Column    | Description                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sample`  | The specimen. Repeated across markers and runs, and it is the unit that appears in the results.                                                                                      |
+| `marker`  | Which primer set was amplified. Must name a row of the markers sheet; ships with `16S-V1V9`.                                                                                         |
 | `run`     | Optional. Name the sequencing run only when a library was sequenced more than once — the runs are filtered separately and then merged. Fill it in every row or leave the column out. |
-| `fastq`   | Path to the reads. Either this or `barcode`, not both.                                                                          |
-| `barcode` | A barcode of the POD5 directory to basecall, written `barcode01`. Needs `--dorado_pod5_dir`, and cannot be combined with `run`, because basecalling reads one directory. |
+| `fastq`   | Path to the reads. Either this or `barcode`, not both.                                                                                                                               |
+| `barcode` | A barcode of the POD5 directory to basecall, written `barcode01`. Needs `--dorado_pod5_dir`, and cannot be combined with `run`, because basecalling reads one directory.             |
 
 Two rows sharing sample, marker and run are an error rather than being silently merged, so
 merging several runs of one library requires naming them distinctly.
@@ -60,12 +60,12 @@ emu,emu-default,default,
 mmseqs2,mmseqs-genbank,genbank,
 ```
 
-| Column     | Description                                                                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------------- |
-| `assigner` | `emu` or `mmseqs2`.                                                                                          |
-| `name`     | Names the assignment and its output directory. Must be unique across the whole sheet.                        |
+| Column     | Description                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `assigner` | `emu` or `mmseqs2`.                                                                                                                    |
+| `name`     | Names the assignment and its output directory. Must be unique across the whole sheet.                                                  |
 | `preset`   | An entry of the reference catalog in `conf/references.config`, which is what says the taxonomy scheme and rank ladder a reference has. |
-| `path`     | Optional. An already-built reference, used as-is instead of fetching or building one.                        |
+| `path`     | Optional. An already-built reference, used as-is instead of fetching or building one.                                                  |
 
 There is no `--skip_emu`-style switch: an assigner that appears in no row does not run. Two
 rows may name the same assigner with different presets, which is how one run compares two

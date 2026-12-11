@@ -5,7 +5,7 @@
 [![GitHub Actions Linting Status](https://github.com/catg-umag/nanotax/actions/workflows/linting.yml/badge.svg)](https://github.com/catg-umag/nanotax/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
 [![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
 
-[![Nextflow](https://img.shields.io/badge/version-%E2%89%A525.10.4-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
+[![Nextflow](https://img.shields.io/badge/version-%E2%89%A526.04.0-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
 [![nf-core template version](https://img.shields.io/badge/nf--core_template-4.2.2-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.2.2)
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
@@ -17,6 +17,7 @@
 **catg-umag/nanotax** is a bioinformatics pipeline for the analysis of 16S rRNA gene sequencing data obtained by Nanopore sequencing. It takes a samplesheet with POD5 or FastQ files and barcodes (optional) and groups (optional) as input and performs basecalling and demultiplexing, quality control (QC), taxonomic assignment with databases, functional prediction and alpha diversity metrics and produces tables and plots with all the results. All the process are optional except taxonomic assignment.
 
 The pipeline then:
+
 1. Basecalling and demultiplexing with ([`Dorado`](https://github.com/nanoporetech/dorado)).
 2. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)) and ([`NanoQ`](https://github.com/esteinig/nanoq)).
 3. Quality and length filter with ([`NanoQ`](https://github.com/esteinig/nanoq)).
@@ -46,7 +47,8 @@ sample_1,sample_1.fastq.gz
 sample_2,sample_2.fastq.gz
 ```
 
-If you wish to start from the basecalling step, the `fastq` column should be replaced with `barcode` , and the directory containing the POD5 files must be specified using the `--dorado_pod5_dir`  parameter.
+If you wish to start from the basecalling step, the `fastq` column should be replaced with `barcode` , and the directory containing the POD5 files must be specified using the `--dorado_pod5_dir` parameter.
+
 ```csv
 sample,barcode
 sample_1,barcode01
@@ -54,12 +56,12 @@ sample_2,barcode02
 ```
 
 To perform diversity analyses or differential expression of metabolic pathways, the sample file must include a groups column.
+
 ```csv
 sample,fastq,group
 sample_1,sample_1.fastq.gz,G1
 sample_2,sample_2.fastq.gz,G2
 ```
-
 
 Now, you can run the pipeline using:
 
@@ -73,10 +75,12 @@ nextflow run catg-umag/nanotax \
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
-
 ## Parameters
+
 ### General parameters
+
 The following parameters can be modified to enable or disable specific modules:
+
 | Parameter                  | Type    | Description                                                                                                            | Default                          |
 | -------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | skip_basecalling           | boolean | Enable run basecalling and demultiplexing                                                                              | `false`                          |
@@ -88,26 +92,29 @@ The following parameters can be modified to enable or disable specific modules:
 Each module has specific parameters that can be configured when enabled.
 
 ### Basecalling module
+
 | Parameter                | Type    | Description                                                              | Default         |
 | ------------------------ | ------- | ------------------------------------------------------------------------ | --------------- |
 | dorado_pod5_dir          | string  | directory containing POD5 files                                          | input/pod5      |
 | dorado_basecalling_gpus  | integer | Number of GPUs to use                                                    | `1`             |
-| dorado_basecalling_model | string  | Basecalling model to use  (fast, hac, sup)                               | `sup `          |
+| dorado_basecalling_model | string  | Basecalling model to use (fast, hac, sup)                                | `sup `          |
 | dorado_qscore_filter     | integer | Q-score threshold for passing and failing reads                          | `10`            |
 | dorado_barcoding_kit     | string  | Barcoding kit used for multiplexing                                      | `SQK-16S114-24` |
 | dorado_save_reads        | boolean | Save reads after basecalling and demultiplexing in the results directory | `false`         |
 
 ### QC module
-| Parameter           | Type    | Description                                                | Default  |
-| ------------------- | ------- | ---------------------------------------------------------- | -------- |
-| filtlong_sampling   | integer | Number of reads to sampling                                | `100000` |
-| nanoq_min_length    | integer | Minimum required length for a read                         | `1000`   |
-| nanoq_max_length    | integer | Maximum allowed length for a read                          | `2000`   |
-| nanoq_min_qscore    | integer | Minimum q-score                                            | `15`     |
-| nanoq_save_reads    | boolean | Save reads after  quality control in the results directory | `false`  |
-| filtlong_save_reads | boolean | Save reads after sampling in the results directory         | `false`  |
+
+| Parameter           | Type    | Description                                               | Default  |
+| ------------------- | ------- | --------------------------------------------------------- | -------- |
+| filtlong_sampling   | integer | Number of reads to sampling                               | `100000` |
+| nanoq_min_length    | integer | Minimum required length for a read                        | `1000`   |
+| nanoq_max_length    | integer | Maximum allowed length for a read                         | `2000`   |
+| nanoq_min_qscore    | integer | Minimum q-score                                           | `15`     |
+| nanoq_save_reads    | boolean | Save reads after quality control in the results directory | `false`  |
+| filtlong_save_reads | boolean | Save reads after sampling in the results directory        | `false`  |
 
 ### Taxonomic assignment module
+
 | Parameter            | Type    | Description                                                              | Default    |
 | -------------------- | ------- | ------------------------------------------------------------------------ | ---------- |
 | mmseqs2_min_aln      | integer | Minimum alignment length to retain an alignment                          | `1000`     |
@@ -115,7 +122,6 @@ Each module has specific parameters that can be configured when enabled.
 | mmseqs2_download_db  | boolean | Download the database from the internet                                  | `true`     |
 | mmseqs2_db_name      | string  | Database name to use (genbank or silva)                                  | `genbank`  |
 | mmseqs2_db_dir       | string  | Directory containing the database (required if download_db is false)     | `` (empty) |
-
 
 The diversity and functional prediction modules do not have specific parameters associated with them.
 
