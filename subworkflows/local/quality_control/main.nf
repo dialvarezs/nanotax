@@ -1,5 +1,5 @@
 include { CAT_FASTQ                             } from '../../../modules/nf-core/cat/fastq/main'
-include { FASTQC                                } from '../../../modules/nf-core/fastqc/main'
+include { NANOQ as NANOQ_RAW                    } from '../../../modules/nf-core/nanoq/main'
 include { NANOQ as NANOQ_FILTER                 } from '../../../modules/nf-core/nanoq/main'
 include { SEQKIT_STATS                          } from '../../../modules/nf-core/seqkit/stats/main'
 include { SEQKIT_STATS as SEQKIT_STATS_ANALYSED } from '../../../modules/nf-core/seqkit/stats/main'
@@ -21,7 +21,7 @@ workflow QUALITY_CONTROL {
             [meta + markers[meta.marker].subMap('min_length', 'max_length', 'min_qscore'), fastq]
         }
 
-    FASTQC(ch_reads)
+    NANOQ_RAW(ch_reads, 'fastq.gz')
     NANOQ_FILTER(ch_to_filter, 'fastq.gz')
 
     // Filter each run apart, so a bad flowcell shows in the reports, then merge per library
@@ -80,7 +80,7 @@ workflow QUALITY_CONTROL {
         .map { _id, meta, depth, analysed -> "${meta.sample}\t${meta.marker}\t${depth}\t${analysed}\tyes\n" }
         .mix(ch_depth.too_shallow.map { meta, _fastq, depth -> "${meta.sample}\t${meta.marker}\t${depth}\t\tno\n" })
 
-    def ch_reports = FASTQC.out.zip
+    def ch_reports = NANOQ_RAW.out.stats
         .mix(NANOQ_FILTER.out.stats, SEQKIT_STATS.out.stats)
         .mix(subsample_reads > 0 ? SEQKIT_STATS_ANALYSED.out.stats : channel.empty())
         .map { _meta, report -> report }
