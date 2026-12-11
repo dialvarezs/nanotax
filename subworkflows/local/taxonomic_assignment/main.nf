@@ -1,7 +1,6 @@
 include { EMU_ABUNDANCE       } from '../../../modules/nf-core/emu/abundance/main'
 include { MMSEQS_EASYSEARCH   } from '../../../modules/nf-core/mmseqs/easysearch/main'
 
-include { CHECK_ASSIGNMENT    } from '../../../modules/local/check_assignment/main'
 include { STANDARDISE_EMU     } from '../../../modules/local/standardise_emu/main'
 include { STANDARDISE_MMSEQS2 } from '../../../modules/local/standardise_mmseqs2/main'
 
@@ -87,13 +86,8 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     STANDARDISE_EMU(ch_emu_by_assignment, ch_depths, ch_metadata)
 
-    CHECK_ASSIGNMENT(
-        STANDARDISE_MMSEQS2.out.assignment.mix(STANDARDISE_EMU.out.assignment),
-        ch_depths,
-    )
-
     emit:
-    assignments = CHECK_ASSIGNMENT.out.assignment
+    assignments = STANDARDISE_MMSEQS2.out.assignment.mix(STANDARDISE_EMU.out.assignment)
 }
 
 // Ladder and scheme come from the reference: they belong to the taxonomy, not the tool

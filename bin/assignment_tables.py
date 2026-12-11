@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the five files of an Assignment (docs/output-schema.md), shared by every assigner."""
+"""Write the five files of an Assignment, shared by every assigner."""
 
 import csv
 import json

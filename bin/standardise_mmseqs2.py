@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Turn MMseqs2 alignments into a conforming Assignment.
+Turn MMseqs2 alignments into the Assignment tables.
 
 A read resolves to the common ancestor of the taxa hit within a margin of its best bitscore.
 """
@@ -34,9 +34,7 @@ def main():
     for path in args.hits:
         sample = sample_of(path, ".tsv")
         if sample not in depths:
-            raise SystemExit(
-                f"{path} is for '{sample}', which quality control did not report a depth for"
-            )
+            raise SystemExit(f"{path} is for '{sample}', which quality control did not report a depth for")
         for candidates, reads in resolve(path, args.min_identity, args.bitscore_margin).items():
             counts[taxonomy.feature_of(candidates)][sample] += reads
 
@@ -199,7 +197,9 @@ def parse_arguments():
     parser.add_argument("--depths", type=Path, required=True, help="qc/depth.tsv")
     parser.add_argument("--metadata", type=Path, help="Sample metadata sheet")
     parser.add_argument("--manifest", type=Path, help="The reference's manifest")
-    parser.add_argument("--taxon-groups", type=Path, dest="taxon_groups", help="Same manifest, read for its groups")
+    parser.add_argument(
+        "--taxon-groups", type=Path, dest="taxon_groups", help="Same manifest, read for its groups"
+    )
     parser.add_argument("--ladder", required=True, type=lambda s: s.split(","))
     parser.add_argument("--assignment", required=True)
     parser.add_argument("--marker", required=True)

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Turn EMU's abundance report into a conforming Assignment."""
+"""Turn EMU's abundance report into the Assignment tables."""
 
 import argparse
 import csv
-import json
 import sys
 from pathlib import Path
 
@@ -30,9 +29,7 @@ def main():
     for path in args.reports:
         sample = sample_of(path, "_rel-abundance.tsv")
         if sample not in depths:
-            raise SystemExit(
-                f"{path} is for '{sample}', which quality control did not report a depth for"
-            )
+            raise SystemExit(f"{path} is for '{sample}', which quality control did not report a depth for")
         for feature, reads, lineage in read_report(path, args.ladder):
             if sample in counts.setdefault(feature, {}):
                 raise SystemExit(
