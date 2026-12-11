@@ -14,9 +14,6 @@ process CHECK_ASSIGNMENT {
     output:
     tuple val(meta), path(assignment), emit: assignment
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
     """
     check_assignment.py ${assignment} --depths ${depths}

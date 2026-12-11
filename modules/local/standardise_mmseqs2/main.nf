@@ -18,9 +18,6 @@ process STANDARDISE_MMSEQS2 {
     tuple val(meta), path("${meta.assignment}"), emit: assignment
     tuple val("${task.process}"), val('python'), eval("python --version | sed 's/Python //'"), topic: versions, emit: versions_python
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
     def metadata_arg = metadata ? "--metadata ${metadata}" : ''
     // A reference handed over by path may carry no manifest
