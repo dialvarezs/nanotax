@@ -295,6 +295,11 @@ def validateInput(samples, markers, metadata, plan) {
         errors << "The 'run' column is filled in ${with_run} of ${samples.size()} samplesheet rows. Fill it in every row or drop the column."
     }
 
+    // -- Read counts and quality floors: the schema states the ranges, but is not enforced --
+    ['min_reads', 'subsample_reads', 'dorado_qscore_filter'].findAll { params[it] < 0 }.each {
+        errors << "--${it} is ${params[it]}; it cannot be negative."
+    }
+
     // -- Basecalling --
     def barcoded = samples.count { it.barcode }
     if (barcoded > 0 && barcoded < samples.size()) {

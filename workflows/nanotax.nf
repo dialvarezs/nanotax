@@ -122,7 +122,7 @@ workflow NANOTAX {
     qc_reports = QUALITY_CONTROL.out.reports
     qc_depth   = QUALITY_CONTROL.out.depth.collectFile(
         name: 'depth.tsv',
-        seed: "sample\tmarker\treads\tkept\n",
+        seed: "sample\tmarker\treads\tanalysed\tkept\n",
         sort: true,
     )
     multiqc    = MULTIQC.out.report.map { _meta, report -> report }

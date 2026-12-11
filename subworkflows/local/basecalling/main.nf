@@ -23,9 +23,9 @@ workflow BASECALLING {
     if (qscore_filter > 0) {
         BASECALL_FILTER(
             DORADO_BASECALLER.out.reads.map { meta, reads -> [meta, reads, []] },
-            [[], []],
-            [],
-            [],
+            [[:], [], []],
+            [[:], []],
+            [[:], []],
             [],
         )
         ch_to_demux = BASECALL_FILTER.out.bam
@@ -45,10 +45,13 @@ workflow BASECALLING {
 
     // Dorado names each output directory after the alias it was given, which is meta.id.
     // Kept with remainder so a barcode that demultiplexed to nothing is said out loud
-    // rather than quietly leaving the run.
+    // rather than quietly leaving the run. Reads under no alias (unclassified) match no
+    // barcode and are dropped; two files under one alias fail rather than lose one.
     def ch_matched = DORADO_DEMUX.out.classified
         .flatMap { _meta, fastqs -> fastqs.collect { fastq -> [fastq.parent.name, fastq] } }
-        .join(ch_barcodes.map { meta, barcode -> [meta.id, meta, barcode] }, remainder: true)
+        .join(ch_barcodes.map { meta, barcode -> [meta.id, meta, barcode] }, remainder: true, failOnDuplicate: true)
+        // A file under no barcode comes out as [alias, fastq, null], one element short
+        .filter { row -> row[2] != null }
         .branch { _id, fastq, _meta, _barcode ->
             demultiplexed: fastq != null
             empty: true

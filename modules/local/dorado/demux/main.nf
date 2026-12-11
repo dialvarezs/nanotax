@@ -9,9 +9,9 @@ process DORADO_DEMUX {
     val kit_name
 
     output:
-    tuple val(meta), path('demultiplexed/**/*[!unclassified].fastq'), emit: classified
-    tuple val(meta), path('demultiplexed/**/*unclassified*.fastq'), emit: unclassified
-    tuple val(meta), path('demultiplexed/barcoding_summary.txt'), emit: summary
+    // Unclassified reads come out too; the caller drops them by their directory name.
+    // Optional, so a run where no barcode carried reads reaches the caller's warning.
+    tuple val(meta), path('demultiplexed/**/*.fastq'), emit: classified, optional: true
     tuple val("${task.process}"), val('dorado'), eval('dorado --version 2>&1'), topic: versions, emit: versions_dorado
 
     script:
@@ -21,11 +21,19 @@ process DORADO_DEMUX {
     dorado demux \\
         --output-dir demultiplexed \\
         --emit-fastq \\
-        --emit-summary \\
         --threads ${task.cpus} \\
         --kit-name ${kit_name} \\
         ${sample_sheet_arg} \\
         ${basecalled_reads} \\
         ${args}
+    """
+
+    stub:
+    // One file per alias in the sample sheet, plus the unclassified reads, as dorado lays them out
+    """
+    for alias in \$(tail -n +2 ${sample_sheet} | cut -d, -f1) unclassified; do
+        mkdir -p demultiplexed/\$alias
+        echo "@r\$alias" > demultiplexed/\$alias/reads_\$alias.fastq
+    done
     """
 }

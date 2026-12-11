@@ -3,7 +3,11 @@ process DORADO_BASECALLER {
     label 'process_gpu'
 
     container 'ghcr.io/dialvarezs/containers/dorado:1.2.0'
-    clusterOptions "--gres=gpu:${params.dorado_basecalling_gpus}"
+    // A closure, so it is resolved when the task is submitted. A directive given a plain
+    // string is evaluated as the process is defined, which is before the typed params block
+    // has supplied its defaults — the parameter reads as undefined and a run that never
+    // passed --dorado_basecalling_gpus asks SLURM for `--gres=gpu:null`.
+    clusterOptions { "--gres=gpu:${params.dorado_basecalling_gpus}" }
 
     input:
     tuple val(meta), path(pod5_dir)
@@ -27,5 +31,11 @@ process DORADO_BASECALLER {
     > ${prefix}_basecalled.ubam
 
     dorado summary ${prefix}_basecalled.ubam > ${prefix}_sequencing_summary.txt
+    """
+
+    stub:
+    prefix = task.ext.prefix ?: "${meta.id}"
+    """
+    touch ${prefix}_basecalled.ubam ${prefix}_sequencing_summary.txt
     """
 }
