@@ -288,7 +288,9 @@ def validateInput(samples, markers, metadata, plan) {
     // -- Runs. The column is read from the header rather than inferred from the values,
     // because a column left blank in every row is a job half done, not an absent column --
     def with_run = samples.count { it.meta.run }
-    def has_run_column = 'run' in file(params.input).readLines().first().split(',')*.trim()
+    // A spreadsheet may save the header with a byte-order mark or quoted names
+    def header = file(params.input).withReader { it.readLine() }.replace('\uFEFF', '')
+    def has_run_column = 'run' in header.split(',')*.trim()*.replaceAll(/^"|"$/, '')
     if (has_run_column && with_run < samples.size()) {
         errors << "The 'run' column is filled in ${with_run} of ${samples.size()} samplesheet rows. Fill it in every row or drop the column."
     }
@@ -322,7 +324,7 @@ def validateInput(samples, markers, metadata, plan) {
     }
 
     // -- Metadata and the comparisons drawn from it --
-    def factors = params.comparison_factors?.tokenize(',')*.trim()?.findAll() ?: []
+    def factors = params.comparison_factors?.tokenize(',')*.trim()?.findAll()?.unique() ?: []
     if (factors && !params.metadata) {
         errors << "--comparison_factors was given without --metadata; there are no columns to compare by."
     }
@@ -341,6 +343,9 @@ def validateInput(samples, markers, metadata, plan) {
         def missing_factors = factors - columns
         if (missing_factors) {
             errors << "--comparison_factors names columns absent from the metadata sheet: ${missing_factors.join(', ')}. It has: ${columns.join(', ')}."
+        }
+        if (factors && !samples.collect { it.meta.sample }.intersect(metadata.collect { it.sample })) {
+            errors << "No samplesheet sample has a metadata row, so there is nothing to compare by ${factors.join(', ')}. Check that both sheets spell the sample names the same way."
         }
     }
     if (factors.size() > 1 && !params.da_formula) {
