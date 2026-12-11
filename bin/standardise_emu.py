@@ -3,12 +3,9 @@
 
 import argparse
 import csv
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from assignment_tables import (  # noqa: E402
+from assignment_tables import (
     identity_of,
     read_depths,
     sample_of,

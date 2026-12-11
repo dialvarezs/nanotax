@@ -8,13 +8,10 @@ A read resolves to the common ancestor of the taxa hit within a margin of its be
 import argparse
 import csv
 import json
-import sys
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from assignment_tables import (  # noqa: E402
+from assignment_tables import (
     UNASSIGNED,
     identity_of,
     read_depths,
@@ -58,7 +55,7 @@ def main():
 def resolve(path, min_identity, margin):
     # Counted per distinct candidate set so the common ancestor is not recomputed per read
     counts = defaultdict(float)
-    for _read, hits in group_by_read(path, min_identity):
+    for _, hits in group_by_read(path, min_identity):
         best = max(bits for bits, _ in hits)
         counts[frozenset(taxid for bits, taxid in hits if bits >= (1.0 - margin) * best)] += 1.0
     return counts

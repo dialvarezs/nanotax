@@ -63,9 +63,7 @@ def _write_taxonomy(path, lineages, features):
         writer.writerow(["feature_id", "rank_index", "rank", "taxon_id", "taxon"])
         for feature in features:
             for row in lineages.get(feature, []):
-                writer.writerow(
-                    [feature, row["rank_index"], row["rank"], row["taxon_id"], row["taxon"]]
-                )
+                writer.writerow([feature, row["rank_index"], row["rank"], row["taxon_id"], row["taxon"]])
 
 
 def _write_coverage(path, counts, lineages, features, samples, depths, ladder):
@@ -82,9 +80,7 @@ def _write_coverage(path, counts, lineages, features, samples, depths, ladder):
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["rank_index", "rank"] + samples)
         for index, rank in enumerate(ladder, start=1):
-            shares = [
-                f"{(reached[rank][s] / depths[s]) if depths[s] else 0.0:.6f}" for s in samples
-            ]
+            shares = [f"{(reached[rank][s] / depths[s]) if depths[s] else 0.0:.6f}" for s in samples]
             writer.writerow([index, rank] + shares)
 
 
