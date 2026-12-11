@@ -4,7 +4,6 @@ include { BLAST_BLASTDBCMD as BLASTDBCMD_EXTRACT_FASTA      } from '../../../mod
 include { BLAST_BLASTDBCMD as BLASTDBCMD_EXTRACT_TAXMAPPING } from '../../../modules/nf-core/blast/blastdbcmd/main'
 include { BLAST_UPDATEBLASTDB                               } from '../../../modules/nf-core/blast/updateblastdb/main'
 include { MMSEQS_CREATEDB                                   } from '../../../modules/nf-core/mmseqs/createdb/main'
-include { MMSEQS_CREATEINDEX                                } from '../../../modules/nf-core/mmseqs/createindex/main'
 include { MMSEQS_CREATETAXDB                                } from '../../../modules/nf-core/mmseqs/createtaxdb/main'
 include { OSFCLIENT_FETCH                                   } from '../../../modules/nf-core/osfclient/fetch/main'
 include { UNTAR as EMU_UNTAR                                } from '../../../modules/nf-core/untar/main'
@@ -89,9 +88,8 @@ workflow PREPARE_REFERENCES {
         .map { meta, json -> [meta.id, new groovy.json.JsonSlurper().parse(json)] }
 
     MMSEQS_CREATEDB(BLASTDBCMD_EXTRACT_FASTA.out.fasta)
-    MMSEQS_CREATEINDEX(MMSEQS_CREATEDB.out.db)
 
-    def ch_taxdb = MMSEQS_CREATEINDEX.out.db_indexed
+    def ch_taxdb = MMSEQS_CREATEDB.out.db
         .map { meta, db -> [meta.id, meta, db] }
         .join(ch_taxonomy.map { meta, dump -> [meta.id, dump] })
         .join(BLASTDBCMD_EXTRACT_TAXMAPPING.out.text.map { meta, text -> [meta.id, text] })
