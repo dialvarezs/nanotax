@@ -70,12 +70,60 @@
                     "description": "POD5 directory to basecall. Required when the samplesheet gives barcodes rather than fastq.",
                     "fa_icon": "fas fa-wave-square"
                 },
+                "dorado_basecalling_model": {
+                    "type": "string",
+                    "default": "hac",
+                    "description": "Dorado basecalling model.",
+                    "fa_icon": "fas fa-microchip"
+                },
+                "dorado_basecalling_gpus": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1,
+                    "description": "GPUs to request for basecalling.",
+                    "fa_icon": "fas fa-server"
+                },
+                "dorado_barcoding_kit": {
+                    "type": "string",
+                    "default": "SQK-16S114-24",
+                    "description": "Barcoding kit used, for demultiplexing.",
+                    "fa_icon": "fas fa-barcode"
+                },
+                "dorado_qscore_filter": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Quality floor applied before demultiplexing, when a read's marker is not yet known. 0 leaves quality entirely to the marker's own window.",
+                    "fa_icon": "fas fa-filter"
+                },
                 "taxon_groups": {
                     "type": "string",
                     "format": "file-path",
                     "mimetype": "text/csv",
                     "description": "Taxa a marker cannot separate, merged into a reference when it is built.",
                     "fa_icon": "fas fa-object-group"
+                }
+            }
+        },
+        "quality_control_options": {
+            "title": "Quality control options",
+            "type": "object",
+            "fa_icon": "fas fa-filter",
+            "description": "Filtering thresholds come from the markers sheet; these are the run-wide knobs.",
+            "properties": {
+                "min_reads": {
+                    "type": "integer",
+                    "default": 5000,
+                    "minimum": 0,
+                    "description": "Depth, counted after quality control, below which a sample is excluded and reported.",
+                    "fa_icon": "fas fa-arrow-down-short-wide"
+                },
+                "subsample_reads": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Reads to draw at random once filtering is done, to bound compute. 0 keeps all of them.",
+                    "fa_icon": "fas fa-dice"
                 }
             }
         },
@@ -257,6 +305,7 @@
     "allOf": [
         { "$ref": "#/$defs/input_output_options" },
         { "$ref": "#/$defs/reference_options" },
+        { "$ref": "#/$defs/quality_control_options" },
         { "$ref": "#/$defs/comparison_options" },
         { "$ref": "#/$defs/generic_options" },
         { "$ref": "#/$defs/institutional_config_options" }

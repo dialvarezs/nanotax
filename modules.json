@@ -20,19 +20,14 @@
                         "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
                         "installed_by": ["modules"]
                     },
+                    "cat/fastq": {
+                        "branch": "master",
+                        "git_sha": "00fdf569ffa4f4157e6a93317032d0acf1cbdd93",
+                        "installed_by": ["modules"]
+                    },
                     "emu/abundance": {
                         "branch": "master",
                         "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-                        "installed_by": ["modules"]
-                    },
-                    "fastqc": {
-                        "branch": "master",
-                        "git_sha": "18eb358065b06f2d3419e37383b002fe7db3da02",
-                        "installed_by": ["modules"]
-                    },
-                    "filtlong": {
-                        "branch": "master",
-                        "git_sha": "83819fff250f4fe6747fd8855fb3039eea22e5b7",
                         "installed_by": ["modules"]
                     },
                     "mmseqs/createdb": {
@@ -80,16 +75,6 @@
                         "git_sha": "8ba9d43504a3719c689d32ce3ea8e2f66e5ab2a3",
                         "installed_by": ["modules"]
                     },
-                    "pigz/compress": {
-                        "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-                        "installed_by": ["modules"]
-                    },
-                    "samtools/view": {
-                        "branch": "master",
-                        "git_sha": "9339809fcb90af8a8b7051e6cd914894d5c52002",
-                        "installed_by": ["modules"]
-                    },
                     "seqkit/fq2fa": {
                         "branch": "master",
                         "git_sha": "d07a945f421a4a91ce4e5a22db63e0e7f8741607",
@@ -103,6 +88,16 @@
                     "seqkit/seq": {
                         "branch": "master",
                         "git_sha": "d07a945f421a4a91ce4e5a22db63e0e7f8741607",
+                        "installed_by": ["modules"]
+                    },
+                    "seqkit/stats": {
+                        "branch": "master",
+                        "git_sha": "b37c02fb23e80372e4857dc6695b699d62fea612",
+                        "installed_by": ["modules"]
+                    },
+                    "seqtk/sample": {
+                        "branch": "master",
+                        "git_sha": "a22ed0628e62c749b14a0bdd4f46c91038356241",
                         "installed_by": ["modules"]
                     },
                     "untar": {

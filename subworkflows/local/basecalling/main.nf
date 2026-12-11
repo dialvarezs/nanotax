@@ -1,54 +1,28 @@
-include { SAMTOOLS_VIEW as BASECALL_FILTER     } from '../../../modules/nf-core/samtools/view/main'
-include { PIGZ_COMPRESS as COMPRESS_CLASSIFIED } from '../../../modules/nf-core/pigz/compress/main'
-
-include { DORADO_BASECALLER                    } from '../../../modules/local/dorado/basecaller/main'
-include { DORADO_DEMUX                         } from '../../../modules/local/dorado/demux/main'
-
+include { DORADO_BASECALLER } from '../../../modules/local/dorado/basecaller/main'
 
 workflow BASECALLING {
     take:
-    ch_pod5_dir // channel: [ val(meta), path(pod5_dir) ]
-    ch_samples // channel: [ val(meta), path(fastq) ]
-    val_dorado_barcoding_kit // string: dorado barcoding kit name
+    ch_pod5_dir   // channel: [ val(meta), path(pod5_dir) ]
+    ch_barcodes   // channel: [ val(meta), val(barcode) ]
+    barcoding_kit // string: dorado barcoding kit name
+    qscore_filter // integer: quality floor, 0 to leave it to the marker
 
     main:
-    DORADO_BASECALLER(ch_pod5_dir)
+    // Barcodes are matched to samples here, not by dorado, so editing the samplesheet does not rerun basecalling
+    DORADO_BASECALLER(ch_pod5_dir, barcoding_kit, qscore_filter)
 
-    BASECALL_FILTER(
-        DORADO_BASECALLER.out.reads.map { meta, reads -> [meta, reads, []] },
-        [[], []],
-        [],
-        [],
-        'bai',
-    )
-
-    val_sample_sheet = ch_samples
-        .collectFile(name: 'sample_sheet.csv', keepHeader: true) { meta, _fastq ->
-            [
-                "alias,barcode,kit,experiment_id,position_id\n",
-                "${meta.id},${meta.barcode},${val_dorado_barcoding_kit},,\n",
-            ].join('')
+    def ch_matched = ch_barcodes
+        .map { meta, barcode -> [barcode, meta] }
+        .join(DORADO_BASECALLER.out.reads.flatMap { _meta, fastqs -> fastqs.collect { fastq -> [fastq.simpleName, fastq] } }, remainder: true)
+        .branch { _barcode, meta, fastq ->
+            found: meta && fastq
+            empty: meta
         }
-        .first()
 
-    DORADO_DEMUX(
-        DORADO_BASECALLER.out.reads,
-        val_sample_sheet,
-        val_dorado_barcoding_kit,
-    )
-
-
-    ch_samples_with_sequences = DORADO_DEMUX.out.classified
-        .flatMap { _meta, fastqs ->
-            fastqs.collect { fastq ->
-                [fastq.getParent().getName(), fastq]
-            }
-        }
-        .join(ch_samples.map { meta, _fastq -> [meta.id, meta] })
-        .map { _id, fastq, meta -> [meta, fastq] }
-
-    COMPRESS_CLASSIFIED(ch_samples_with_sequences)
+    ch_matched.empty.subscribe { barcode, meta, _fastq ->
+        log.warn("${barcode} carried no reads for ${meta.sample} / ${meta.marker}; the sample leaves the run here.")
+    }
 
     emit:
-    samples  = COMPRESS_CLASSIFIED.out.archive
+    reads = ch_matched.found.map { _barcode, meta, fastq -> [meta, fastq] }
 }
