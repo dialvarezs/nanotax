@@ -45,11 +45,6 @@
                         "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
                         "installed_by": ["modules"]
                     },
-                    "mmseqs/databases": {
-                        "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-                        "installed_by": ["modules"]
-                    },
                     "mmseqs/easysearch": {
                         "branch": "master",
                         "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
@@ -68,26 +63,6 @@
                     "osfclient/fetch": {
                         "branch": "master",
                         "git_sha": "2d75d03687dcbb30ec65ab896e4d5e1131480ee0",
-                        "installed_by": ["modules"]
-                    },
-                    "picrust2/pipeline": {
-                        "branch": "master",
-                        "git_sha": "8ba9d43504a3719c689d32ce3ea8e2f66e5ab2a3",
-                        "installed_by": ["modules"]
-                    },
-                    "seqkit/fq2fa": {
-                        "branch": "master",
-                        "git_sha": "d07a945f421a4a91ce4e5a22db63e0e7f8741607",
-                        "installed_by": ["modules"]
-                    },
-                    "seqkit/grep": {
-                        "branch": "master",
-                        "git_sha": "d07a945f421a4a91ce4e5a22db63e0e7f8741607",
-                        "installed_by": ["modules"]
-                    },
-                    "seqkit/seq": {
-                        "branch": "master",
-                        "git_sha": "d07a945f421a4a91ce4e5a22db63e0e7f8741607",
                         "installed_by": ["modules"]
                     },
                     "seqkit/stats": {

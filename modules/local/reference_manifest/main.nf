@@ -17,16 +17,10 @@ process REFERENCE_MANIFEST {
     task.ext.when == null || task.ext.when
 
     script:
-    // Written here rather than in Groovy so that the manifest is a task output like any
-    // other: it is cached, republished and hashed with the reference it describes.
     def groups = groovy.json.JsonOutput.toJson(meta.group_ids ?: [:])
     def sources = groovy.json.JsonOutput.toJson(meta.source)
     def ladder = groovy.json.JsonOutput.toJson(meta.ladder)
-    // The heredoc is quoted, so the shell expands nothing: a taxon group named
-    // `\$(rm -rf /)` reaches this text after Groovy interpolation, and it has to stay text.
-    // The date is therefore substituted afterwards rather than expanded inline — and taken
-    // when the task runs, because baking it in from Groovy would change the script every
-    // midnight and rebuild the reference.
+    // Quoted heredoc, so group names stay text; the date is filled in at run time so the task hash is stable
     """
     cat <<-'MANIFEST' > manifest.template
     {
