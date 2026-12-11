@@ -45,9 +45,7 @@ workflow NANOTAX {
 
     main:
 
-    //
     // Basecalling, when the samplesheet gives barcodes
-    //
     def ch_all_reads = ch_reads
     if (pod5_dir) {
         BASECALLING(
@@ -59,19 +57,10 @@ workflow NANOTAX {
         ch_all_reads = ch_reads.mix(BASECALLING.out.reads)
     }
 
-    //
-    // Quality control
-    //
     QUALITY_CONTROL(ch_all_reads, ch_markers, subsample_reads, min_reads)
 
-    //
-    // References: a path in the plan wins, then the cache, then it is built
-    //
     PREPARE_REFERENCES(ch_plan, reference_cache, taxon_groups)
 
-    //
-    // Assignment, and the check that what came out is the shape everything downstream reads
-    //
     // .first() makes it a value channel; as a queue it would pair with only one assignment
     def ch_depths = QUALITY_CONTROL.out.depth
         .collectFile(name: 'depth.tsv', seed: "sample\tmarker\treads\tanalysed\tkept\n", sort: true)

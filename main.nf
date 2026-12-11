@@ -52,9 +52,7 @@ params {
     // Taxa a marker cannot separate, merged into a reference when it is built
     taxon_groups: Path = "${projectDir}/assets/taxon_groups.csv"
 
-    // References built by an earlier run, to reuse instead of building again. Whatever this
-    // run builds is published to <outdir>/databases in the same layout, so populating it is
-    // a copy
+    // References built by an earlier run, reused instead of rebuilt
     reference_cache: Path?
 
     // Metadata columns to compare samples by, comma-separated
@@ -149,29 +147,23 @@ workflow {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     OUTPUT LAYOUT
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    The whole published tree, in one place. Paths that depend on channel values are
-    closures over the value being published.
 */
 
 output {
-    // Anything built this run, laid out exactly as --reference_cache is searched, so that
-    // populating a cache for the next run is a plain copy
+    // Same layout as --reference_cache, so a cache is a plain copy
     databases {
         path { meta, _files -> "databases/${meta.assigner}/${meta.preset}" }
         mode 'copy'
     }
 
-    // One directory per assignment, the shape every downstream analysis reads
     assignments {
         path { meta, _dir -> "assignments/${meta.marker}" }
     }
 
-    // Which reference each assignment rests on, and where it came from
     provenance {
         path 'pipeline_info'
     }
 
-    // The reads every assignment will read, one file per sample and marker
     qc_reads {
         path { meta, _fastq -> "qc/reads/${meta.marker}" }
     }

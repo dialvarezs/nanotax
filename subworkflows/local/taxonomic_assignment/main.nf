@@ -46,8 +46,7 @@ workflow TAXONOMIC_ASSIGNMENT {
 
     MMSEQS_EASYSEARCH(ch_searches.reads, ch_searches.db)
 
-    // One task per assignment; sorted so -resume survives.
-    // Keyed by marker too: one plan row expands to every marker serving its gene under the same name.
+    // Sorted so -resume survives; keyed by marker too, as one plan row expands to every marker of its gene
     def ch_by_assignment = MMSEQS_EASYSEARCH.out.tsv
         .map { meta, tsv -> [[meta.marker, meta.assignment], tsv] }
         .groupTuple(sort: true)

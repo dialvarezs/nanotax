@@ -28,8 +28,7 @@ workflow CHECK_REFERENCE_CACHE {
     missing = ch_checked.missing.map { meta, _existing -> meta }   // channel: val(reference meta)
 }
 
-// A path in the sheet wins, then the cache, then a build. A cache hit is never refreshed (ADR 0004).
-// Returns the described reference, or null when it has to be built.
+// Returns the reference, or null when it has to be built; a cache hit is never refreshed (ADR 0004)
 def resolveReference(meta, reference_cache, groups_md5) {
     if (meta.path) {
         return describeExisting(meta, meta.path, 'path')
