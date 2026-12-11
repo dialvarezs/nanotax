@@ -15,13 +15,21 @@ import json
 UNASSIGNED = "unassigned"
 
 
-def write_assignment(outdir, counts, lineages, samples, depths, identity, metadata_path=None):
+def write_assignment(outdir, counts, lineages, samples, depths, identity, metadata_path=None, reported=None):
     """
     counts:   {feature: {sample: reads}}, without the unassigned row
     lineages: {feature: [{rank_index, rank, taxon_id, taxon}, ...]}, coarsest first
-    depths:   {sample: reads that survived quality control}
+    depths:   {sample: reads the assigner was given}
     identity: the fields of assignment.json other than 'reference', which is embedded whole
+    reported: samples the assigner wrote output for
     """
+    # A sample with no output would otherwise be published as entirely unassigned
+    missing = set(samples) - set(reported if reported is not None else samples)
+    if missing:
+        raise SystemExit(
+            f"Quality control kept {', '.join(sorted(missing))}, and the assigner wrote nothing "
+            "for them. Every sample that survived has an answer, even if it is unassigned."
+        )
     counted = {f: {s: round(v, 1) for s, v in row.items()} for f, row in counts.items()}
     counted[UNASSIGNED] = {}
     for sample in samples:
@@ -32,11 +40,12 @@ def write_assignment(outdir, counts, lineages, samples, depths, identity, metada
                 "survived quality control. The assigner's output and the depth report disagree, "
                 "which means they are not from the same run."
             )
-        # Everything that reached no taxon: reads the assigner could not place, and reads it
-        # placed somewhere the reference cannot describe. Both are unassigned, counted once.
-        # Taken from the rounded values, so that the published column sums to the published
-        # depth rather than to what was held in memory
-        counted[UNASSIGNED][sample] = round(max(0.0, depths[sample] - assigned), 1)
+        # Rounding can push the column past the depth; the largest feature absorbs the excess
+        excess = round(assigned - depths[sample], 1)
+        if excess > 0:
+            top = max((f for f in counted if sample in counted[f]), key=lambda f: counted[f][sample])
+            counted[top][sample] = round(counted[top][sample] - excess, 1)
+        counted[UNASSIGNED][sample] = round(max(0.0, -excess), 1)
 
     outdir.mkdir(parents=True, exist_ok=True)
     features = sorted(f for f in counted if f != UNASSIGNED) + [UNASSIGNED]

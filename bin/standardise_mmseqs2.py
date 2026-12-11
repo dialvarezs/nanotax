@@ -60,6 +60,7 @@ def main():
         depths,
         identity_of(args, members, args.manifest),
         args.metadata,
+        {sample_of(p, ".tsv") for p in args.hits},
     )
 
 
@@ -143,9 +144,10 @@ class Taxonomy:
         return self._lineages[taxid]
 
     def common_ancestor(self, taxids):
-        lineages = [self.lineage(t) for t in taxids if t in self.parents]
-        if not lineages:
+        # A candidate the taxonomy does not know (taxid 0) could sit anywhere, so no ancestor is safe
+        if not taxids or any(t not in self.parents for t in taxids):
             return None
+        lineages = [self.lineage(t) for t in taxids]
         shared = lineages[0]
         for lineage in lineages[1:]:
             length = 0

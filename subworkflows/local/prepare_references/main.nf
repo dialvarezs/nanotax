@@ -210,11 +210,3 @@ def osfSource(source) {
 def sourceEnding(sources, suffix) {
     return sources.find { s -> s.endsWith(suffix) }
 }
-
-//
-// Several sources share a scheme, so they are told apart by what they are rather than by
-// how they are fetched.
-//
-def sourceEnding(sources, suffix) {
-    return sources.find { it.endsWith(suffix) }
-}

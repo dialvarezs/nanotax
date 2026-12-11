@@ -338,6 +338,9 @@ def check_columns_sum_to_depth(abundance, samples, depths_path, identity, proble
     if not depths_path or not depths_path.exists() or identity is None:
         return
     depths = read_depths_for(depths_path, identity.get("marker"))
+    lost = set(depths) - set(samples)
+    if lost:
+        problems.append(f"abundance.tsv is missing {sorted(lost)}, which quality control kept")
     for sample in samples:
         if sample not in depths:
             problems.append(f"abundance.tsv holds '{sample}', which quality control did not keep")

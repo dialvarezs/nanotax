@@ -37,27 +37,13 @@ params {
     // Reads after quality control below which a sample is excluded
     min_reads: Integer = 5000
 
-    // Identity an alignment must reach to be considered at all. Measured on this dataset:
-    // 0.85 resolves more reads to species than 0.80 *and* leaves fewer stuck at class, so
-    // it is not merely the finer choice
+    // Measured on nanopore 16S: 0.85 resolves more reads to species than 0.80
     mmseqs2_min_identity: Float = 0.85
 
-    // Share of a read an alignment must span to be considered. Filtering reads by length says
-    // nothing about how much of one an alignment covers, and the two were being conflated: a
-    // 1400 bp read can align 200 bp at high identity to something unrelated, and that hit was
-    // entering the common ancestor with full weight.
-    //
-    // Measured on this dataset, where the coverage of a passing alignment is sharply bimodal:
-    // of 70 alignments at 85% identity or better, 51 covered under 30% of their read and 16
-    // covered over 70%, with 3 in between. Any floor from 0.3 to 0.9 gives the same answer
-    // here, so this is a plateau rather than a knife-edge. A share and not a base count,
-    // because the previous implementation's --min-aln-len 1000 is a constant of one marker
-    // and this pipeline is multi-marker by design
+    // Share of the read an alignment must span; a short high-identity hit says little
     mmseqs2_min_coverage: Float = 0.7
 
-    // How far below a read's best bitscore a hit still enters its common ancestor. Tighter
-    // is finer, with no inflection in the data: a confidence dial, not a measured optimum.
-    // 1% is roughly "indistinguishable given nanopore error rates"
+    // How far below a read's best bitscore a hit still enters its common ancestor
     mmseqs2_bitscore_margin: Float = 0.01
 
     // Amplicon geometry: marker, gene, min_length, max_length, min_qscore

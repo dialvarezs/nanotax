@@ -62,15 +62,6 @@ def main():
                 )
             lineages.setdefault(feature, lineage_rows(lineage, args.ladder, native))
 
-    # A sample with no report is not a sample of nothing: it would be published as entirely
-    # unassigned, which reads as a result rather than as an absence.
-    unreported = set(depths) - {sample_of(p, "_rel-abundance.tsv") for p in args.reports}
-    if unreported:
-        raise SystemExit(
-            f"Quality control kept {', '.join(sorted(unreported))}, and EMU reported nothing "
-            "for them. Every sample that survived has an answer, even if it is unassigned."
-        )
-
     write_assignment(
         args.outdir,
         counts,
@@ -79,6 +70,7 @@ def main():
         depths,
         identity_of(args, {}, args.manifest),
         args.metadata,
+        {sample_of(p, "_rel-abundance.tsv") for p in args.reports},
     )
 
 
