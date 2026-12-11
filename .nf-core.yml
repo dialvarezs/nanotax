@@ -34,6 +34,9 @@ lint:
         - params.min_reads
         - params.subsample_reads
         - params.max_multiqc_email_size
+        - params.mmseqs2_min_identity
+        - params.mmseqs2_min_coverage
+        - params.mmseqs2_bitscore_margin
     - validation.help.beforeText
     - validation.help.afterText
     - validation.summary.beforeText
