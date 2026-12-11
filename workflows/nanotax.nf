@@ -35,7 +35,6 @@ workflow NANOTAX {
     min_reads                   // integer: depth below which a sample is excluded
     reference_cache             //    path: references built by an earlier run, or null
     taxon_groups                //    path: the taxon group table
-    groups_are_bundled          // boolean: false when the user replaced the group table
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -65,7 +64,7 @@ workflow NANOTAX {
     //
     // References: a path in the plan wins, then the cache, then it is built
     //
-    PREPARE_REFERENCES(ch_plan, reference_cache, taxon_groups, groups_are_bundled)
+    PREPARE_REFERENCES(ch_plan, reference_cache, taxon_groups)
 
     ch_multiqc_files = QUALITY_CONTROL.out.reports
 

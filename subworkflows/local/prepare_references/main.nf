@@ -19,9 +19,9 @@ workflow PREPARE_REFERENCES {
     ch_plan // channel: val(assignment)
     reference_cache // path: directory of previously built references, or null
     taxon_groups // path: the taxon group table
-    groups_are_bundled // boolean: false when the user replaced the table
 
     main:
+    def groups_md5 = taxon_groups.text.md5()
 
     // Several assignments can share a reference; it is built once
     def ch_wanted = ch_plan
@@ -30,23 +30,18 @@ workflow PREPARE_REFERENCES {
         .map { key, rows -> referenceMeta(key, rows.first()) }
 
     def ch_resolved = ch_wanted
-        .map { meta -> resolveReference(meta, reference_cache, groups_are_bundled) }
-        .branch { _meta, _path, origin ->
-            at_hand: origin != 'build'
+        .map { meta -> [meta, resolveReference(meta, reference_cache, groups_md5)] }
+        .branch { _meta, existing ->
+            at_hand: existing
             to_build: true
         }
 
     def ch_to_build = ch_resolved.to_build
-        .map { meta, _path, _origin -> meta }
+        .map { meta, _existing -> meta }
         .branch { meta ->
             emu: meta.assigner == 'emu'
-            mmseqs_ncbi: meta.assigner == 'mmseqs2' && meta.scheme == 'ncbi'
-            unsupported: true
+            mmseqs_ncbi: meta.assigner == 'mmseqs2'
         }
-
-    ch_to_build.unsupported.subscribe { meta ->
-        error("The catalog offers no way to build ${meta.assigner}/${meta.preset}. Supply it with a path in the references sheet.")
-    }
 
     //
     // EMU: prebuilt databases
@@ -90,17 +85,12 @@ workflow PREPARE_REFERENCES {
     }
 
     // Groups are merged into the taxonomy before any tool reads it (ADR 0001)
-    def ch_taxdump = TAXDUMP_UNTAR.out.untar.branch { meta, _dump ->
-        grouped: meta.groups
-        plain: true
-    }
-    INJECT_TAXON_GROUPS(ch_taxdump.grouped, taxon_groups)
+    INJECT_TAXON_GROUPS(TAXDUMP_UNTAR.out.untar, taxon_groups)
 
-    def ch_taxonomy = INJECT_TAXON_GROUPS.out.taxdump.mix(ch_taxdump.plain)
+    def ch_taxonomy = INJECT_TAXON_GROUPS.out.taxdump
 
     def ch_group_ids = INJECT_TAXON_GROUPS.out.group_ids
         .map { meta, json -> [meta.id, new groovy.json.JsonSlurper().parse(json)] }
-        .mix(ch_taxdump.plain.map { meta, _dump -> [meta.id, [:]] })
 
     MMSEQS_CREATEDB(BLASTDBCMD_EXTRACT_FASTA.out.fasta)
     MMSEQS_CREATEINDEX(MMSEQS_CREATEDB.out.db)
@@ -142,8 +132,8 @@ workflow PREPARE_REFERENCES {
             EMU_UNTAR.out.untar.map { meta, db -> [meta + [group_ids: [:]], db, 'unversioned upstream release'] },
         )
 
-    // groups_are_bundled is added only here, so toggling --taxon_groups does not rerun the downloads
-    REFERENCE_MANIFEST(ch_built.map { meta, db, version -> [meta + [version: version, groups_are_bundled: groups_are_bundled], db, version] })
+    // groups_md5 is added only here, so changing --taxon_groups does not rerun the downloads
+    REFERENCE_MANIFEST(ch_built.map { meta, db, version -> [meta + [version: version, groups_md5: meta.groups ? groups_md5 : null], db, version] })
 
     def ch_lineages = EXTRACT_LINEAGES.out.lineages
         .map { meta, tsv -> [meta.key, tsv] }
@@ -155,7 +145,7 @@ workflow PREPARE_REFERENCES {
     def ch_references = REFERENCE_MANIFEST.out.reference
         .map { meta, db, manifest -> [meta.key, meta + [origin: 'built'], db, manifest] }
         .join(ch_lineages)
-        .mix(ch_resolved.at_hand.map { meta, path, origin -> describeExisting(meta, path, origin) })
+        .mix(ch_resolved.at_hand.map { _meta, existing -> existing })
 
     // Back to one entry per assignment
     def ch_per_assignment = ch_plan
@@ -178,9 +168,8 @@ workflow PREPARE_REFERENCES {
         ].join('\t') + '\n'
     }
     // Only what this run built; cached and given references already live where the user chose
-    published  = REFERENCE_MANIFEST.out.reference
-        .map { meta, db, manifest -> [meta.key, meta, db, manifest] }
-        .join(ch_lineages)
+    published  = ch_references
+        .filter { _key, meta, _db, _manifest, _lineages -> meta.origin == 'built' }
         .map { _key, meta, db, manifest, lineages -> [meta, [db, manifest, lineages]] }
 }
 
@@ -211,32 +200,27 @@ def referenceMeta(key, row) {
 }
 
 // A path in the sheet wins, then the cache, then a build. A cache hit is never refreshed (ADR 0004).
-def resolveReference(meta, reference_cache, groups_are_bundled) {
+// Returns the described reference, or null when it has to be built.
+def resolveReference(meta, reference_cache, groups_md5) {
     if (meta.path) {
-        return [meta, meta.path, 'path']
+        return describeExisting(meta, meta.path, 'path')
     }
-    if (reference_cache && meta.groups && !groups_are_bundled) {
-        log.warn("--taxon_groups replaces the bundled table, which nothing in the cache key covers, so ${meta.id} is rebuilt rather than reused.")
-        return [meta, null, 'build']
+    def entry = reference_cache ? file("${reference_cache}/${meta.assigner}/${meta.preset}") : null
+    if (!entry?.exists()) {
+        return null
     }
-    if (reference_cache) {
-        def entry = file("${reference_cache}/${cacheLayout(meta)}")
-        if (entry.exists()) {
-            // describeExisting fails on a broken or mismatched entry
-            def built_by = describeExisting(meta, entry, 'cache')[1].pipeline_version
-            if (built_by == workflow.manifest.version) {
-                return [meta, entry, 'cache']
-            }
-            log.warn("The cached ${meta.id} was built by nanotax ${built_by}, not ${workflow.manifest.version}; it is rebuilt rather than reused.")
-        }
+    // describeExisting fails on a broken or mismatched entry
+    def existing = describeExisting(meta, entry, 'cache')
+    def recorded = existing[1]
+    if (recorded.pipeline_version != workflow.manifest.version) {
+        log.warn("The cached ${meta.id} was built by nanotax ${recorded.pipeline_version}, not ${workflow.manifest.version}; it is rebuilt rather than reused.")
+        return null
     }
-    return [meta, null, 'build']
-}
-
-// Layout under --reference_cache and in the output. The pipeline version is checked from the manifest,
-// not the path, so a mismatch is reported instead of silently missed.
-def cacheLayout(meta) {
-    return "${meta.assigner}/${meta.preset}"
+    if (meta.groups && recorded.groups_md5 != groups_md5) {
+        log.warn("The cached ${meta.id} was built with a different --taxon_groups table; it is rebuilt rather than reused.")
+        return null
+    }
+    return existing
 }
 
 // A cache entry without a manifest is an error; a path without one is a database of unknown version
@@ -257,6 +241,7 @@ def describeExisting(meta, path, origin) {
         origin: origin,
         version: recorded.version ?: 'unknown',
         pipeline_version: recorded.pipeline_version,
+        groups_md5: recorded.taxon_groups_md5,
         scheme: recorded.scheme ?: schemeOf(meta),
     ]
     return [meta.key, meta + described, db, manifest, lineagesBeside(path)]
@@ -279,10 +264,6 @@ def checkCacheEntry(meta, path, recorded) {
     }
     if (recorded.db_dir && !file("${path}/${recorded.db_dir}").exists()) {
         error("The cached reference at ${path} names '${recorded.db_dir}' as its database, and there is nothing there.")
-    }
-    // An entry built from a user-supplied group table is not covered by the pipeline version
-    if (meta.groups && recorded.taxon_groups_bundled == false) {
-        error("The cached reference at ${path} was built from a taxon group table supplied with --taxon_groups, which no version covers. Pass the same table, or delete the entry and let it rebuild.")
     }
 }
 

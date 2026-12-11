@@ -35,7 +35,7 @@ process REFERENCE_MANIFEST {
       "version": "${version}",
       "origin": "built",
       "pipeline_version": "${workflow.manifest.version}",
-      "taxon_groups_bundled": ${meta.groups_are_bundled != false},
+      "taxon_groups_md5": ${meta.groups_md5 ? "\"${meta.groups_md5}\"" : 'null'},
       "taxon_groups": ${groups}
     }
     MANIFEST

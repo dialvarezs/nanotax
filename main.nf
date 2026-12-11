@@ -108,7 +108,6 @@ workflow {
         params.min_reads,
         params.reference_cache,
         params.taxon_groups,
-        params.taxon_groups.text == file("${projectDir}/assets/taxon_groups.csv").text,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
