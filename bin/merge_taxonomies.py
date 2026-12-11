@@ -17,7 +17,7 @@ def parse_args(argv=None):
         required=True,
         help="Input file",
     )
-    
+
     parser.add_argument(
         "-db",
         "--db",
@@ -35,7 +35,7 @@ def main(argv=None):
     df = pl.LazyFrame()
     categories = ["species","genus","family","order","class","phylum"] if args.db == "genbank" else ["genus","family","order","class","phylum"]
     for category in categories:
-        df = pl.concat([(pl.scan_csv(f) 
+        df = pl.concat([(pl.scan_csv(f)
                        # .assign(sample=re.search(r"(.*)_T1",f) .group(1))
                         )
                         for f in glob.glob(f"*{category}.csv")])
@@ -51,19 +51,19 @@ def main(argv=None):
             df_gby = (df
                     .group_by([category,"group"])
                     .agg(pl.col("count").sum().alias("count"))
-                    .join(  
+                    .join(
                             df.group_by("group")
                             .agg(pl.col("count").sum().alias("total_count")),
                             on="group",
                             how="left"
                         )
-                        .with_columns(  
+                        .with_columns(
                             perc=(pl.col("count") * 100 / pl.col("total_count")).round(2)
                         )
                     .filter(pl.col("perc") >= 0.01)
                     .with_columns( perc=(pl.col("count") * 100 / pl.col("total_count")).round(2))
                     .collect()
-            )   
+            )
             df_gby.pivot("group", index=category, values="perc").fill_nan(0).write_csv(f"group/{category}.csv")
             #df.collect().pivot("group", index=category, values="perc").fill_nan(0).write_csv(f"sample/{category}.csv")
             #df_cat.pivot(index=category, columns="sample", values="count").fillna(0).to_csv(f"{category}_by_sample_count.csv",sep=",")
@@ -71,4 +71,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
-

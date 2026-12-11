@@ -6,7 +6,7 @@ process SEQKIT {
         'biocontainers/seqkit:2.8.1--h9ee0642_0' }"
 
     input:
-    tuple path(abundance_table), path(fastq) 
+    tuple path(abundance_table), path(fastq)
     //path bam
 
     output:
@@ -14,7 +14,7 @@ process SEQKIT {
     path "filtered_i.fasta", emit: fasta
     path "versions.yml"           , emit: versions
 
-    script:    
+    script:
     """
     cat ${abundance_table} | tail -n +2 | awk -F '\t' '{print \$1}' > ids.txt
     seqkit grep -f ids.txt ${fastq} > filtered.fastq

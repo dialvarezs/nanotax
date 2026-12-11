@@ -17,7 +17,7 @@ process PLOT_TAXONOMY {
 
     script:
     def args = task.ext.args ?: ''
-    
+
     """
     plot_taxonomy.py --dir_csv ${summary_csv}
 
@@ -32,5 +32,5 @@ process PLOT_TAXONOMY {
     END_VERSIONS
     """
 
-  
+
 }

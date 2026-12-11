@@ -3,13 +3,13 @@
 
 from matplotlib.colors import ListedColormap
 import matplotlib.pyplot as plt
-from pathlib import Path 
+from pathlib import Path
 import seaborn as sns
 import glob as glob
 import pandas as pd
 import numpy as np
 import argparse
-import logging 
+import logging
 import sys
 import re
 import os
@@ -30,17 +30,17 @@ def parse_args(argv=None):
         metavar="FILE",
         help="Input file",
     )
-        
+
     return parser.parse_args(argv)
 
 
 def plot(csv_file, type):
     level = re.search(r'.*/(.*).csv',csv_file).group(1)
-    df = pd.read_csv(csv_file) 
+    df = pd.read_csv(csv_file)
     df_melt = df.melt(id_vars=[level]).rename(columns={level:"tax"})
     df_melt = df.melt(id_vars=[level]).rename(columns={level:"tax"})
-    
-    df_melt = (df_melt               
+
+    df_melt = (df_melt
                .assign(tax=np.where(df_melt['value'] < 1 , "Others", df_melt["tax"]))
                )
     df_melt = df_melt.groupby(["variable","tax"]).sum()
@@ -57,10 +57,10 @@ def plot(csv_file, type):
         taxid_order = {
                 x: i
                 for i, x in enumerate(
-                    [x for x in sorted(df_melt.tax.unique()) if x != "Others"] 
+                    [x for x in sorted(df_melt.tax.unique()) if x != "Others"]
                 )
 
-        } 
+        }
     df_taxs = df_melt.set_index("tax").T
     sorted_series = (df_taxs.sum()).sort_values(ascending=False)
     cmap = ListedColormap(
@@ -77,7 +77,7 @@ def plot(csv_file, type):
                 figsize=(6,4),
                 xlabel=level,
                 ylabel="percentage",
-                width=1,#0.95,  
+                width=1,#0.95,
                 alpha=0.8,
             )
         )
@@ -104,7 +104,7 @@ def plot(csv_file, type):
             bbox_inches="tight",
             dpi = 300
     )
-    
+
 
 
 def main(argv=None):
@@ -112,7 +112,6 @@ def main(argv=None):
     os.mkdir(f"{args.dir_csv}s")
     for file in glob.glob(f"{args.dir_csv}/*"):
         plot(file,args.dir_csv)
-    
+
 if __name__ == "__main__":
     sys.exit(main())
-

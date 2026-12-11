@@ -14,7 +14,7 @@ process DIVERSITY {
     path "*.pdf", emit: plot
     path "versions.yml", emit: versions
 
-    script:   
+    script:
     """
     diversity.R ${species_nreads} "${groups}"
 

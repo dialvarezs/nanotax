@@ -14,12 +14,12 @@ process LEFSE {
 
 
 
-    script: 
+    script:
     name = input_file.simpleName - ~/lefseinput_/
     """
     mkdir ${name}
     lefse_format_input.py ${input_file} ${name}_format.in -c 1 -s -1 -u 2 -o 1000000
-    lefse_run.py ${name}_format.in  ${name}_lefse_results.csv 
+    lefse_run.py ${name}_format.in  ${name}_lefse_results.csv
     lefse_plot_res.py ${name}_lefse_results.csv  ${name}.res.png
     cp ${name}_lefse_results.csv ${name}
     """

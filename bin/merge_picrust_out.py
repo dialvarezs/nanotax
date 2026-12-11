@@ -48,26 +48,26 @@ def create_lefse_input(df, groups,groups_to_compare, func):
     df = (df_groups.merge(df_picrustT,on='index', how="left")).rename(columns={"index":"sample"})
 
     df = df.set_index("group").T.reset_index()
-    df.to_csv(f"lefseinput_{func}.tsv",index=False, sep="\t")    
+    df.to_csv(f"lefseinput_{func}.tsv",index=False, sep="\t")
 
 def main(argv=None):
     """Coordinate argument parsing and program execution."""
     args = parse_args(argv)
-    
+
     groups = args.groups[1:len(args.groups)-1].split(", ")
     groups_dict = ({item.split(":")[0]: item.split(":")[1] for item in groups})
     groups = set((groups_dict.values()))
     groups.discard('false')
     group_counts = Counter(groups_dict.values())
     groups_to_compare = [group for group, count in group_counts.items() if count >= 3]
-    
+
     if(len(groups_to_compare) == 1):
         print("Nada que comparar, solo hay un grupo")
-        
+
     for f in ["EC","KO"]:
         dfs = []
         df_picrust_out = pd.concat(
-            (pd.read_csv(file, sep="\t", compression='gzip', index_col=0) 
+            (pd.read_csv(file, sep="\t", compression='gzip', index_col=0)
             for file in glob.glob(f"*/{f}_metagenome_out/pred_metagenome_unstrat.tsv.gz")),
             axis=1, join='outer'
         ).fillna(0).round(2)
@@ -79,7 +79,7 @@ def main(argv=None):
     ## Pathways
     dfs = []
     df_picrust_out = pd.concat(
-            (pd.read_csv(file, sep="\t", compression='gzip', index_col=0) 
+            (pd.read_csv(file, sep="\t", compression='gzip', index_col=0)
             for file in glob.glob(f"*/pathways_out/path_abun_unstrat.tsv.gz")),
             axis=1, join='outer'
     ).fillna(0).round(2)
