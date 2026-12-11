@@ -37,15 +37,22 @@ params {
     // Reads after quality control below which a sample is excluded
     min_reads: Integer = 5000
 
+    // Measured on nanopore 16S: 0.85 resolves more reads to species than 0.80
+    mmseqs2_min_identity: Float = 0.85
+
+    // Share of the read an alignment must span; a short high-identity hit says little
+    mmseqs2_min_coverage: Float = 0.7
+
+    // How far below a read's best bitscore a hit still enters its common ancestor
+    mmseqs2_bitscore_margin: Float = 0.01
+
     // Amplicon geometry: marker, gene, min_length, max_length, min_qscore
     markers: Path = "${projectDir}/assets/markers.csv"
 
     // Taxa a marker cannot separate, merged into a reference when it is built
     taxon_groups: Path = "${projectDir}/assets/taxon_groups.csv"
 
-    // References built by an earlier run, to reuse instead of building again. Whatever this
-    // run builds is published to <outdir>/databases in the same layout, so populating it is
-    // a copy
+    // References built by an earlier run, reused instead of rebuilt
     reference_cache: Path?
 
     // Metadata columns to compare samples by, comma-separated
@@ -108,6 +115,8 @@ workflow {
         params.min_reads,
         params.reference_cache,
         params.taxon_groups,
+        params.mmseqs2_min_identity,
+        params.mmseqs2_bitscore_margin,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -124,6 +133,7 @@ workflow {
     )
 
     publish:
+    assignments = NANOTAX.out.assignments
     databases  = NANOTAX.out.databases
     provenance = NANOTAX.out.provenance
     qc_reads   = NANOTAX.out.qc_reads
@@ -137,24 +147,23 @@ workflow {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     OUTPUT LAYOUT
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    The whole published tree, in one place. Paths that depend on channel values are
-    closures over the value being published.
 */
 
 output {
-    // Anything built this run, laid out exactly as --reference_cache is searched, so that
-    // populating a cache for the next run is a plain copy
+    // Same layout as --reference_cache, so a cache is a plain copy
     databases {
         path { meta, _files -> "databases/${meta.assigner}/${meta.preset}" }
         mode 'copy'
     }
 
-    // Which reference each assignment rests on, and where it came from
+    assignments {
+        path { meta, _dir -> "assignments/${meta.marker}" }
+    }
+
     provenance {
         path 'pipeline_info'
     }
 
-    // The reads every assignment will read, one file per sample and marker
     qc_reads {
         path { meta, _fastq -> "qc/reads/${meta.marker}" }
     }
