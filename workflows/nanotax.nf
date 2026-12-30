@@ -8,6 +8,7 @@ include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 
 include { BASECALLING            } from '../subworkflows/local/basecalling/main'
 include { PREPARE_REFERENCES     } from '../subworkflows/local/prepare_references/main'
+include { PROJECTION             } from '../subworkflows/local/projection/main'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control/main'
 include { TAXONOMIC_ASSIGNMENT   } from '../subworkflows/local/taxonomic_assignment/main'
 
@@ -39,6 +40,7 @@ workflow NANOTAX {
     min_identity                //   float: identity floor for an alignment to be considered
     bitscore_margin             //   float: how far below the best bitscore a hit still counts
     species_margin              //   float: the wider margin whose hits must agree on a species
+    comparison_factors          //    list: metadata columns to compare samples by
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -75,6 +77,8 @@ workflow NANOTAX {
         bitscore_margin,
         species_margin,
     )
+
+    PROJECTION(TAXONOMIC_ASSIGNMENT.out.assignments, comparison_factors)
 
     ch_multiqc_files = QUALITY_CONTROL.out.reports
 
@@ -136,6 +140,9 @@ workflow NANOTAX {
 
     emit:
     assignments = TAXONOMIC_ASSIGNMENT.out.assignments
+    projections = PROJECTION.out.projections
+    figures    = PROJECTION.out.figures
+    coverage   = PROJECTION.out.coverage
     databases  = PREPARE_REFERENCES.out.published
     provenance = PREPARE_REFERENCES.out.provenance.collectFile(
         name: 'references.tsv',
