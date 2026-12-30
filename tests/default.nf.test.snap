@@ -18,7 +18,7 @@
                     "matplotlib": "3.11.2"
                 },
                 "PROJECT_RANKS": {
-                    "pandas": "3.1.2"
+                    "polars": "2.2.0"
                 },
                 "REFERENCE_UNTAR": {
                     "untar": "1.35"
@@ -121,7 +121,7 @@
                 "abundance.tsv:md5,5b521d36e1a3704e51a8ddb46e5a2d9f",
                 "assignment.json:md5,661e29f8fe906224c99197bc3357ae34",
                 "coverage.tsv:md5,ffb052ad8ecae7d22fb053a002203b94",
-                "coverage_by_factor.tsv:md5,719af67e4e7a61703cd4848497e86ec9",
+                "coverage_by_factor.tsv:md5,ef6c708220edbb97e50203a847246ba9",
                 "class.tsv:md5,2890a375455853d2ce8cb77f5dca62ae",
                 "family.tsv:md5,df2a59f3eb327b902d9ce70d0e71a419",
                 "genus.tsv:md5,ba37270e6c9290425c52442b70bd7103",
@@ -135,7 +135,7 @@
                 "abundance.tsv:md5,9577c678046e7402d7a9fd79a1757ee6",
                 "assignment.json:md5,2cf9067625c8b999202fe4214aad73b6",
                 "coverage.tsv:md5,1352ad3222e4cb0466213fce982db2cb",
-                "coverage_by_factor.tsv:md5,9a93cf1e1d763fc7b18234f17e8bc9b6",
+                "coverage_by_factor.tsv:md5,b784a966c50783cdbe63e6e66b8bb7d2",
                 "class.tsv:md5,6921ecff624b2549bcf298214d5c38e7",
                 "domain.tsv:md5,67fdf51d09bb63fb59e57ba426eccd34",
                 "family.tsv:md5,d411f52291e2e2b5da23ae655f61c89c",
@@ -166,7 +166,7 @@
                 "P4_16S-V1V9_raw.stats:md5,ee42108d94b07b08ee62afce4a23074c"
             ]
         ],
-        "timestamp": "2026-12-30T20:06:50.309742948",
+        "timestamp": "2026-12-30T20:21:20.282527671",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

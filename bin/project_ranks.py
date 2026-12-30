@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-import pandas as pd
+import polars as pl
 
 
 def main():
@@ -18,29 +18,32 @@ def main():
     args.outdir.mkdir(parents=True, exist_ok=True)
 
     ladder = json.loads((args.assignment / "assignment.json").read_text())["ladder"]
-    counts = pd.read_csv(args.assignment / "abundance.tsv", sep="\t", dtype={"feature_id": str})
-    counts = counts.set_index("feature_id")
-    # Without keep_default_na, a taxon called "NA" would be read as missing
-    taxonomy = pd.read_csv(
-        args.assignment / "taxonomy.tsv", sep="\t", dtype={"feature_id": str, "taxon_id": str}, keep_default_na=False
+    counts = read(args.assignment / "abundance.tsv")
+    taxonomy = read(args.assignment / "taxonomy.tsv")
+    reads = pl.col(counts.columns[1:]).sum()
+    finest = taxonomy.group_by("feature_id").agg(resolved_rank=pl.col("rank").sort_by("rank_index").last())
+    stopped = counts.join(finest, on="feature_id", how="left").with_columns(
+        pl.col("resolved_rank").fill_null("unassigned")
     )
-    finest = taxonomy.sort_values("rank_index").groupby("feature_id")["rank"].last()
-    finest = finest.reindex(counts.index, fill_value="unassigned").rename("resolved_rank")
 
-    residuals = {}
+    residuals = []
     for rank in ladder:
-        taxa = taxonomy[taxonomy["rank"] == rank].set_index("feature_id")[["taxon_id", "taxon"]]
-        reached = taxa.join(counts, how="inner", validate="one_to_one")
-        write(reached.groupby(["taxon_id", "taxon"]).sum(), args.outdir / f"{rank}.tsv")
+        taxa = taxonomy.filter(pl.col("rank") == rank).select("feature_id", "taxon_id", "taxon")
+        reached = counts.join(taxa, on="feature_id", validate="1:1")
+        write(reached.group_by("taxon_id", "taxon").agg(reads).sort("taxon_id"), args.outdir / f"{rank}.tsv")
 
-        stopped = counts[~counts.index.isin(taxa.index)]
-        residuals[rank] = stopped.groupby(finest[stopped.index]).sum()
+        residual = stopped.join(taxa, on="feature_id", how="anti").group_by("resolved_rank").agg(reads)
+        residuals.append(residual.sort("resolved_rank").insert_column(0, pl.lit(rank).alias("rank")))
 
-    write(pd.concat(residuals, names=["rank"]), args.outdir / "residual.tsv")
+    write(pl.concat(residuals), args.outdir / "residual.tsv")
+
+
+def read(path):
+    return pl.read_csv(path, separator="\t", schema_overrides={"feature_id": pl.String, "taxon_id": pl.String})
 
 
 def write(table, path):
-    table.to_csv(path, sep="\t", float_format="%.1f")
+    table.write_csv(path, separator="\t", float_precision=1)
 
 
 def parse_arguments():

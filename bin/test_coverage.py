@@ -7,52 +7,50 @@ If one group resolves worse than another at a rank, comparing them at that rank 
 
 import argparse
 from pathlib import Path
+from statistics import fmean
 
-import pandas as pd
+import polars as pl
 from scipy.stats import kruskal, permutation_test
 
 
 def main():
     args = parse_arguments()
-    coverage = pd.read_csv(args.assignment / "coverage.tsv", sep="\t", index_col="rank").drop(columns="rank_index")
-    samples = pd.read_csv(args.assignment / "samples.tsv", sep="\t", dtype=str, keep_default_na=False)
-    samples = samples.set_index("sample")
+    coverage = pl.read_csv(args.assignment / "coverage.tsv", separator="\t")
+    samples = pl.read_csv(args.assignment / "samples.tsv", separator="\t", infer_schema=False)
 
     results = []
     for factor in args.factors:
-        tests = pd.DataFrame([compare(shares, samples[factor]) for _, shares in coverage.iterrows()])
-        tests.insert(0, "factor", factor)
-        tests.insert(1, "rank", coverage.index)
-        # Holm, over the ranks of one factor
-        ordered = tests["p_value"].astype(float).dropna().sort_values()
-        tests["p_adjusted"] = (ordered * list(range(len(ordered), 0, -1))).cummax().clip(upper=1)
-        results.append(tests)
+        levels = samples.select("sample", level=factor).drop_nulls().group_by("level").agg("sample").sort("level")
+        for shares in coverage.iter_rows(named=True):
+            groups = {level: [shares[sample] for sample in members] for level, members in levels.iter_rows()}
+            results.append({"factor": factor, "rank": shares["rank"], **compare(groups)})
 
-    pd.concat(results).to_csv(args.output, sep="\t", index=False, float_format="%.4g")
+    # Holm, over the ranks of one factor
+    p = pl.col("p_value")
+    holm = (p * (p.count() - p.rank("ordinal") + 1)).cum_max().clip(upper_bound=1)
+    pl.DataFrame(results, schema_overrides={"p_value": pl.Float64}).with_columns(
+        p_adjusted=holm.over("factor", order_by="p_value")
+    ).write_csv(args.output, separator="\t", float_precision=4)
 
 
-def compare(shares, levels):
-    levels = levels[levels != ""]
-    groups = {level: group for level, group in shares[levels.index].groupby(levels)}
+def compare(groups):
+    shares = [share for group in groups.values() for share in group]
     result = {
-        "samples": len(levels),
-        "mean_coverage": ";".join(f"{level}={group.mean():.4f}" for level, group in groups.items()),
+        "samples": len(shares),
+        "mean_coverage": ";".join(f"{level}={fmean(group):.4f}" for level, group in groups.items()),
         "status": "tested",
         "p_value": None,
     }
     if len(groups) < 2:
         result["status"] = "fewer than two levels"
-    elif min(len(group) for group in groups.values()) < 2:
+    elif min(map(len, groups.values())) < 2:
         result["status"] = "a level has one sample"
-    elif shares[levels.index].nunique() == 1:
+    elif len(set(shares)) == 1:
         result["status"] = "coverage is constant"
     else:
         # Permuted, because the chi-square approximation is unreliable with few samples per level
         result["p_value"] = permutation_test(
-            [group.to_numpy() for group in groups.values()],
-            lambda *values: kruskal(*values).statistic,
-            alternative="greater",
-            rng=1,
+            list(groups.values()), lambda *values: kruskal(*values).statistic, alternative="greater", rng=1
         ).pvalue
     return result
 

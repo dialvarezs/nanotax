@@ -12,7 +12,8 @@ import re
 from pathlib import Path
 
 import matplotlib
-import pandas as pd
+import numpy as np
+import polars as pl
 
 matplotlib.use("Agg")
 
@@ -30,66 +31,67 @@ def main():
     args.outdir.mkdir(parents=True, exist_ok=True)
 
     ladder = json.loads((args.assignment / "assignment.json").read_text())["ladder"]
-    samples = pd.read_csv(args.assignment / "samples.tsv", sep="\t", dtype=str, keep_default_na=False)
-    samples = samples.set_index("sample")
-    residuals = pd.read_csv(args.projections / "residual.tsv", sep="\t", index_col=["rank", "resolved_rank"])
+    samples = pl.read_csv(args.assignment / "samples.tsv", separator="\t", infer_schema=False)
+    residuals = pl.read_csv(args.projections / "residual.tsv", separator="\t")
 
     for rank in ladder:
-        taxa = pd.read_csv(
-            args.projections / f"{rank}.tsv", sep="\t", dtype={"taxon_id": str, "taxon": str}, keep_default_na=False
+        taxa = pl.read_csv(
+            args.projections / f"{rank}.tsv", separator="\t", schema_overrides={"taxon_id": pl.String, "taxon": pl.String}
         )
-        bands = stack(taxa, residuals.loc[rank], ladder)
+        bands = stack(taxa, residuals.filter(pl.col("rank") == rank), ladder, samples["sample"].to_list())
         for factor in args.factors or [None]:
             name = f"{args.assignment.name}_{rank}" + (f"_by_{re.sub(r'[^\w-]+', '_', factor)}" if factor else "")
             draw(bands, samples, factor, f"{args.assignment.name}: {rank}", args.outdir / f"{name}.pdf")
 
 
-def stack(taxa, residual, ladder):
+def stack(taxa, residual, ladder, samples):
     """One row per band, bottom first, as (label, colour, hatch) and the share of each sample's reads."""
     # NCBI reuses names across kingdoms, so a repeated one carries its identifier
-    repeated = taxa["taxon"].duplicated(keep=False)
-    labels = taxa["taxon"].where(~repeated, taxa["taxon"] + " (" + taxa["taxon_id"] + ")")
-    taxa = taxa.drop(columns=["taxon_id", "taxon"]).set_index(labels)
-    taxa = taxa.loc[taxa.sum(axis=1).sort_values(ascending=False, kind="stable").index]
+    labelled = pl.when(pl.col("taxon").is_duplicated()).then(pl.format("{} ({})", "taxon", "taxon_id")).otherwise("taxon")
+    taxa = taxa.with_columns(label=labelled).sort(pl.sum_horizontal(samples), descending=True, maintain_order=True)
+    counts = taxa.select(samples).to_numpy()
 
     bands = [
         ((label, HUES[i % len(HUES)], "////" if i >= len(HUES) else None), row)
-        for i, (label, row) in enumerate(taxa.head(TOP).iterrows())
+        for i, (label, row) in enumerate(zip(taxa["label"][:TOP], counts))
     ]
     if len(taxa) > TOP:
-        bands.append(((f"{len(taxa) - TOP} other taxa", OTHER_COLOUR, None), taxa.iloc[TOP:].sum()))
+        bands.append(((f"{len(taxa) - TOP} other taxa", OTHER_COLOUR, None), counts[TOP:].sum(axis=0)))
 
     # Finer ranks first, so the grey darkens as less is known
-    stopped = [step for step in reversed(ladder) if step in residual.index]
-    for i, step in enumerate(stopped):
-        bands.append(((f"only to {step}", str(0.75 - 0.4 * i / len(stopped)), None), residual.loc[step]))
-    if "unassigned" in residual.index:
-        bands.append((("unassigned", UNASSIGNED_COLOUR, None), residual.loc["unassigned"]))
+    stopped = dict(zip(residual["resolved_rank"], residual.select(samples).to_numpy()))
+    steps = [step for step in reversed(ladder) if step in stopped]
+    for i, step in enumerate(steps):
+        bands.append(((f"only to {step}", str(0.75 - 0.4 * i / len(steps)), None), stopped[step]))
+    if "unassigned" in stopped:
+        bands.append((("unassigned", UNASSIGNED_COLOUR, None), stopped["unassigned"]))
 
     depths = sum(row for _, row in bands)
     return [(style, row / depths) for style, row in bands if row.any()]
 
 
 def draw(bands, samples, factor, title, path):
-    order = samples.index if factor is None else samples.sort_values(factor, kind="stable").index
-    ticks = order if factor is None else [f"{s}  [{samples.at[s, factor] or 'no value'}]" for s in order]
+    ticks = samples["sample"].to_list()
+    order = np.arange(len(ticks))
+    if factor:
+        order = samples[factor].arg_sort().to_numpy()
+        ticks = [f"{ticks[i]}  [{samples[factor][int(i)] or 'no value'}]" for i in order]
 
     fig, axis = plt.subplots(figsize=(3 + 0.4 * max(len(order), 6), 5.5))
-    bottom = pd.Series(0.0, index=order)
+    bottom = np.zeros(len(order))
     for (label, colour, hatch), shares in bands:
-        shares = shares[order]
         axis.bar(
-            range(len(order)), shares, bottom=bottom, width=0.8, label=label,
+            range(len(order)), shares[order], bottom=bottom, width=0.8, label=label,
             color=colour, hatch=hatch, edgecolor="white", linewidth=0.6,
         )
-        bottom += shares
+        bottom += shares[order]
 
     axis.set_ylim(0, 1)
     axis.set_xlim(-0.6, len(order) - 0.4)
     axis.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
     axis.set_ylabel("Share of reads")
     axis.set_xticks(range(len(order)), ticks, rotation=90)
-    axis.set_title(title if factor is None else f"{title}, by {factor}")
+    axis.set_title(f"{title}, by {factor}" if factor else title)
     axis.spines[["top", "right"]].set_visible(False)
     # Reversed, so the legend reads in the order of the stack
     axis.legend(reverse=True, bbox_to_anchor=(1.01, 1), loc="upper left", fontsize="small", frameon=False)
