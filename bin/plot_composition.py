@@ -25,8 +25,10 @@ OTHER_COLOUR = "#e3e3e3"
 UNASSIGNED_COLOUR = "#333333"
 TOP = 15
 
+type Band = tuple[tuple[str, str, str | None], np.ndarray]
 
-def main():
+
+def main() -> None:
     args = parse_arguments()
     args.outdir.mkdir(parents=True, exist_ok=True)
 
@@ -44,14 +46,14 @@ def main():
             draw(bands, samples, factor, f"{args.assignment.name}: {rank}", args.outdir / f"{name}.pdf")
 
 
-def stack(taxa, residual, ladder, samples):
+def stack(taxa: pl.DataFrame, residual: pl.DataFrame, ladder: list[str], samples: list[str]) -> list[Band]:
     """One row per band, bottom first, as (label, colour, hatch) and the share of each sample's reads."""
     # NCBI reuses names across kingdoms, so a repeated one carries its identifier
     labelled = pl.when(pl.col("taxon").is_duplicated()).then(pl.format("{} ({})", "taxon", "taxon_id")).otherwise("taxon")
     taxa = taxa.with_columns(label=labelled).sort(pl.sum_horizontal(samples), descending=True, maintain_order=True)
     counts = taxa.select(samples).to_numpy()
 
-    bands = [
+    bands: list[Band] = [
         ((label, HUES[i % len(HUES)], "////" if i >= len(HUES) else None), row)
         for i, (label, row) in enumerate(zip(taxa["label"][:TOP], counts))
     ]
@@ -70,7 +72,7 @@ def stack(taxa, residual, ladder, samples):
     return [(style, row / depths) for style, row in bands if row.any()]
 
 
-def draw(bands, samples, factor, title, path):
+def draw(bands: list[Band], samples: pl.DataFrame, factor: str | None, title: str, path: Path) -> None:
     ticks = samples["sample"].to_list()
     order = np.arange(len(ticks))
     if factor:
@@ -99,7 +101,7 @@ def draw(bands, samples, factor, title, path):
     plt.close(fig)
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
     parser.add_argument("projections", type=Path, help="Directory written by project_ranks.py")

@@ -13,7 +13,7 @@ import polars as pl
 from scipy.stats import kruskal, permutation_test
 
 
-def main():
+def main() -> None:
     args = parse_arguments()
     coverage = pl.read_csv(args.assignment / "coverage.tsv", separator="\t")
     samples = pl.read_csv(args.assignment / "samples.tsv", separator="\t", infer_schema=False)
@@ -33,9 +33,9 @@ def main():
     ).write_csv(args.output, separator="\t", float_precision=4)
 
 
-def compare(groups):
+def compare(groups: dict[str, list[float]]) -> dict[str, int | str | float | None]:
     shares = [share for group in groups.values() for share in group]
-    result = {
+    result: dict[str, int | str | float | None] = {
         "samples": len(shares),
         "mean_coverage": ";".join(f"{level}={fmean(group):.4f}" for level, group in groups.items()),
         "status": "tested",
@@ -55,7 +55,7 @@ def compare(groups):
     return result
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
     parser.add_argument("--factors", required=True, type=lambda s: s.split(","))

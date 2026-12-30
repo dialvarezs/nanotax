@@ -13,13 +13,14 @@ from pathlib import Path
 import polars as pl
 
 
-def main():
+def main() -> None:
     args = parse_arguments()
     args.outdir.mkdir(parents=True, exist_ok=True)
 
     ladder = json.loads((args.assignment / "assignment.json").read_text())["ladder"]
-    counts = read(args.assignment / "abundance.tsv")
-    taxonomy = read(args.assignment / "taxonomy.tsv")
+    text = {"feature_id": pl.String, "taxon_id": pl.String}
+    counts = pl.read_csv(args.assignment / "abundance.tsv", separator="\t", schema_overrides=text)
+    taxonomy = pl.read_csv(args.assignment / "taxonomy.tsv", separator="\t", schema_overrides=text)
     reads = pl.col(counts.columns[1:]).sum()
     finest = taxonomy.group_by("feature_id").agg(resolved_rank=pl.col("rank").sort_by("rank_index").last())
     stopped = counts.join(finest, on="feature_id", how="left").with_columns(
@@ -30,23 +31,16 @@ def main():
     for rank in ladder:
         taxa = taxonomy.filter(pl.col("rank") == rank).select("feature_id", "taxon_id", "taxon")
         reached = counts.join(taxa, on="feature_id", validate="1:1")
-        write(reached.group_by("taxon_id", "taxon").agg(reads).sort("taxon_id"), args.outdir / f"{rank}.tsv")
+        projected = reached.group_by("taxon_id", "taxon").agg(reads).sort("taxon_id")
+        projected.write_csv(args.outdir / f"{rank}.tsv", separator="\t", float_precision=1)
 
         residual = stopped.join(taxa, on="feature_id", how="anti").group_by("resolved_rank").agg(reads)
         residuals.append(residual.sort("resolved_rank").insert_column(0, pl.lit(rank).alias("rank")))
 
-    write(pl.concat(residuals), args.outdir / "residual.tsv")
+    pl.concat(residuals).write_csv(args.outdir / "residual.tsv", separator="\t", float_precision=1)
 
 
-def read(path):
-    return pl.read_csv(path, separator="\t", schema_overrides={"feature_id": pl.String, "taxon_id": pl.String})
-
-
-def write(table, path):
-    table.write_csv(path, separator="\t", float_precision=1)
-
-
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
     parser.add_argument("--outdir", type=Path, required=True)
