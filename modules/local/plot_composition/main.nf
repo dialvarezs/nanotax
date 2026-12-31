@@ -4,8 +4,8 @@ process PLOT_COMPOSITION {
 
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/8d/8dcfd6e53ecdeb6e02b792a711ec2b45367cea82cbaa016d89758116ff02e5ee/data'
-        : 'community.wave.seqera.io/library/python_matplotlib-base_polars_scipy:f4d705871a40f72b'}"
+        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/2f/2f040a9589a35b294bf7b6dc3d68d9f7f3a0f4cfb726493f3518486fee96e3a8/data'
+        : 'community.wave.seqera.io/library/python_matplotlib-base_polars:528fc80eff80d263'}"
 
     input:
     tuple val(meta), path(assignment), path(projections)

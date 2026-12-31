@@ -142,7 +142,6 @@ workflow NANOTAX {
     assignments = TAXONOMIC_ASSIGNMENT.out.assignments
     projections = PROJECTION.out.projections
     figures    = PROJECTION.out.figures
-    coverage   = PROJECTION.out.coverage
     databases  = PREPARE_REFERENCES.out.published
     provenance = PREPARE_REFERENCES.out.provenance.collectFile(
         name: 'references.tsv',

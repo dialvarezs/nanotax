@@ -137,7 +137,6 @@ workflow {
     assignments = NANOTAX.out.assignments
     projections = NANOTAX.out.projections
     figures    = NANOTAX.out.figures
-    coverage   = NANOTAX.out.coverage
     databases  = NANOTAX.out.databases
     provenance = NANOTAX.out.provenance
     qc_reads   = NANOTAX.out.qc_reads
@@ -170,10 +169,6 @@ output {
 
     figures {
         path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
-    }
-
-    coverage {
-        path { meta, _report -> "assignments/${meta.marker}/${meta.assignment}" }
     }
 
     provenance {
