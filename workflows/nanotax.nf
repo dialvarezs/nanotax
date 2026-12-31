@@ -4,6 +4,7 @@ IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  */
 
+include { DIVERSITY              } from '../modules/local/diversity/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 
 include { BASECALLING            } from '../subworkflows/local/basecalling/main'
@@ -80,6 +81,8 @@ workflow NANOTAX {
 
     PROJECTION(TAXONOMIC_ASSIGNMENT.out.assignments, comparison_factors)
 
+    DIVERSITY(TAXONOMIC_ASSIGNMENT.out.assignments.join(PROJECTION.out.projections), comparison_factors)
+
     ch_multiqc_files = QUALITY_CONTROL.out.reports
 
     //
@@ -142,6 +145,7 @@ workflow NANOTAX {
     assignments = TAXONOMIC_ASSIGNMENT.out.assignments
     projections = PROJECTION.out.projections
     figures    = PROJECTION.out.figures
+    diversity  = DIVERSITY.out.diversity
     databases  = PREPARE_REFERENCES.out.published
     provenance = PREPARE_REFERENCES.out.provenance.collectFile(
         name: 'references.tsv',

@@ -137,6 +137,7 @@ workflow {
     assignments = NANOTAX.out.assignments
     projections = NANOTAX.out.projections
     figures    = NANOTAX.out.figures
+    diversity  = NANOTAX.out.diversity
     databases  = NANOTAX.out.databases
     provenance = NANOTAX.out.provenance
     qc_reads   = NANOTAX.out.qc_reads
@@ -168,6 +169,10 @@ output {
     }
 
     figures {
+        path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
+    }
+
+    diversity {
         path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
     }
 
