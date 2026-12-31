@@ -118,6 +118,7 @@ workflow {
         params.mmseqs2_min_identity,
         params.mmseqs2_bitscore_margin,
         params.mmseqs2_species_margin,
+        params.comparison_factors?.tokenize(',')*.trim()?.findAll()?.unique() ?: [],
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -134,6 +135,8 @@ workflow {
 
     publish:
     assignments = NANOTAX.out.assignments
+    projections = NANOTAX.out.projections
+    figures    = NANOTAX.out.figures
     databases  = NANOTAX.out.databases
     provenance = NANOTAX.out.provenance
     qc_reads   = NANOTAX.out.qc_reads
@@ -158,6 +161,14 @@ output {
 
     assignments {
         path { meta, _dir -> "assignments/${meta.marker}" }
+    }
+
+    projections {
+        path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
+    }
+
+    figures {
+        path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
     }
 
     provenance {

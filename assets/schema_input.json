@@ -37,7 +37,7 @@
                 "errorMessage": "Barcode must be written as 'barcode' followed by digits, e.g. barcode01"
             }
         },
-        "required": ["sample", "marker"],
-        "uniqueEntries": ["sample", "marker", "run"]
-    }
+        "required": ["sample", "marker"]
+    },
+    "uniqueEntries": ["sample", "marker", "run"]
 }
