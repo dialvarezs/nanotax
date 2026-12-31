@@ -134,17 +134,19 @@ workflow {
     )
 
     publish:
-    assignments = NANOTAX.out.assignments
-    projections = NANOTAX.out.projections
-    figures    = NANOTAX.out.figures
-    diversity  = NANOTAX.out.diversity
-    databases  = NANOTAX.out.databases
-    provenance = NANOTAX.out.provenance
-    qc_reads   = NANOTAX.out.qc_reads
-    qc_reports = NANOTAX.out.qc_reports
-    qc_depth   = NANOTAX.out.qc_depth
-    multiqc    = NANOTAX.out.multiqc
-    versions   = NANOTAX.out.versions
+    assignments     = NANOTAX.out.assignments
+    projections     = NANOTAX.out.projections
+    figures         = NANOTAX.out.figures
+    diversity_alpha = NANOTAX.out.diversity_alpha
+    diversity_beta  = NANOTAX.out.diversity_beta
+    rarefaction     = NANOTAX.out.rarefaction
+    databases       = NANOTAX.out.databases
+    provenance      = NANOTAX.out.provenance
+    qc_reads        = NANOTAX.out.qc_reads
+    qc_reports      = NANOTAX.out.qc_reports
+    qc_depth        = NANOTAX.out.qc_depth
+    multiqc         = NANOTAX.out.multiqc
+    versions        = NANOTAX.out.versions
 }
 
 /*
@@ -165,15 +167,23 @@ output {
     }
 
     projections {
-        path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
+        path { meta, _files -> "assignments/${meta.marker}/${meta.assignment}/projections" }
     }
 
     figures {
-        path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
+        path { meta, _files -> "assignments/${meta.marker}/${meta.assignment}/figures" }
     }
 
-    diversity {
-        path { meta, _dir -> "assignments/${meta.marker}/${meta.assignment}" }
+    diversity_alpha {
+        path { meta, _file -> "assignments/${meta.marker}/${meta.assignment}/diversity" }
+    }
+
+    diversity_beta {
+        path { meta, _files -> "assignments/${meta.marker}/${meta.assignment}/diversity/beta" }
+    }
+
+    rarefaction {
+        path { meta, _files -> "assignments/${meta.marker}/${meta.assignment}/diversity/rarefaction" }
     }
 
     provenance {

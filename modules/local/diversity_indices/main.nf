@@ -1,4 +1,4 @@
-process DIVERSITY {
+process DIVERSITY_INDICES {
     tag "${meta.assignment}"
     label 'process_single'
 
@@ -8,23 +8,22 @@ process DIVERSITY {
         : 'community.wave.seqera.io/library/python_matplotlib-base_polars_scipy:f4d705871a40f72b'}"
 
     input:
-    tuple val(meta), path(assignment), path(projections)
-    val factors
+    tuple val(meta), path(assignment), path(ranks, stageAs: 'projections/*')
 
     output:
-    tuple val(meta), path('diversity'), emit: diversity
+    tuple val(meta), path('alpha.tsv'), emit: alpha
+    tuple val(meta), path('[0-9]*.tsv', arity: '1..*'), emit: beta
     tuple val("${task.process}"), val('polars'), eval("python -c 'import polars; print(polars.__version__)'"), topic: versions, emit: versions_polars
     tuple val("${task.process}"), val('scipy'), eval("python -c 'import scipy; print(scipy.__version__)'"), topic: versions, emit: versions_scipy
 
     script:
-    def factors_arg = factors ? "--factors '${factors.join(',')}'" : ''
     """
-    diversity.py ${assignment} ${projections} ${factors_arg} --outdir diversity
+    diversity_indices.py ${assignment} projections
     """
 
     stub:
     """
-    mkdir -p diversity/beta diversity/rarefaction
-    printf 'rank\\tsample\\tcoverage\\treads\\tobserved\\trarefied\\tshannon\\tsimpson\\tpielou\\n' > diversity/alpha.tsv
+    printf 'rank\\tsample\\tcoverage\\treads\\tobserved\\trarefied\\tshannon\\tsimpson\\tpielou\\n' > alpha.tsv
+    touch 1_domain.tsv
     """
 }

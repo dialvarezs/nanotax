@@ -15,7 +15,6 @@ import polars as pl
 
 def main() -> None:
     args = parse_arguments()
-    args.outdir.mkdir(parents=True, exist_ok=True)
 
     ladder = json.loads((args.assignment / "assignment.json").read_text())["ladder"]
     text = {"feature_id": pl.String, "taxon_id": pl.String}
@@ -32,18 +31,17 @@ def main() -> None:
         taxa = taxonomy.filter(pl.col("rank") == rank).select("feature_id", "taxon_id", "taxon")
         reached = counts.join(taxa, on="feature_id", validate="1:1")
         projected = reached.group_by("taxon_id", "taxon").agg(reads).sort("taxon_id")
-        projected.write_csv(args.outdir / f"{index}_{rank}.tsv", separator="\t", float_precision=1)
+        projected.write_csv(f"{index}_{rank}.tsv", separator="\t", float_precision=1)
 
         residual = stopped.join(taxa, on="feature_id", how="anti").group_by("resolved_rank").agg(reads)
         residuals.append(residual.sort("resolved_rank").insert_column(0, pl.lit(rank).alias("rank")))
 
-    pl.concat(residuals).write_csv(args.outdir / "residual.tsv", separator="\t", float_precision=1)
+    pl.concat(residuals).write_csv("residual.tsv", separator="\t", float_precision=1)
 
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
-    parser.add_argument("--outdir", type=Path, required=True)
     return parser.parse_args()
 
 

@@ -2,7 +2,7 @@
     "-profile test": {
         "content": [
             {
-                "DIVERSITY": {
+                "DIVERSITY_INDICES": {
                     "polars": "2.2.0",
                     "scipy": "1.18.1"
                 },
@@ -23,6 +23,10 @@
                 },
                 "PROJECT_RANKS": {
                     "polars": "2.2.0"
+                },
+                "RAREFACTION": {
+                    "matplotlib": "3.11.2",
+                    "scipy": "1.18.1"
                 },
                 "REFERENCE_UNTAR": {
                     "untar": "1.35"
@@ -215,7 +219,7 @@
                 "P4_16S-V1V9_raw.stats:md5,ee42108d94b07b08ee62afce4a23074c"
             ]
         ],
-        "timestamp": "2026-12-31T03:42:25.662962384",
+        "timestamp": "2026-12-31T17:38:08.265846044",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

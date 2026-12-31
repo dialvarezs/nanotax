@@ -31,11 +31,10 @@ type Band = tuple[tuple[str, str, str | None], np.ndarray]
 
 def main() -> None:
     args = parse_arguments()
-    args.outdir.mkdir(parents=True, exist_ok=True)
 
     ladder = json.loads((args.assignment / "assignment.json").read_text())["ladder"]
     samples = pl.read_csv(args.assignment / "samples.tsv", separator="\t", infer_schema=False)
-    residuals = pl.read_csv(args.projections / "residual.tsv", separator="\t")
+    residuals = pl.read_csv(args.residual, separator="\t")
 
     for index, rank in enumerate(ladder, start=1):
         taxa = pl.read_csv(
@@ -48,7 +47,7 @@ def main() -> None:
             name = f"{args.assignment.name}_{index}_{rank}" + (
                 f"_by_{re.sub(r'[^\w-]+', '_', factor)}" if factor else ""
             )
-            draw(bands, samples, factor, f"{args.assignment.name}: {rank}", args.outdir / f"{name}.pdf")
+            draw(bands, samples, factor, f"{args.assignment.name}: {rank}", Path(f"{name}.pdf"))
 
 
 def stack(taxa: pl.DataFrame, residual: pl.DataFrame, ladder: list[str], samples: list[str]) -> list[Band]:
@@ -122,11 +121,11 @@ def draw(bands: list[Band], samples: pl.DataFrame, factor: str | None, title: st
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
-    parser.add_argument("projections", type=Path, help="Directory written by project_ranks.py")
+    parser.add_argument("projections", type=Path, help="Directory with one table per rank")
+    parser.add_argument("residual", type=Path, help="Reads that do not reach each rank")
     parser.add_argument(
         "--factors", default=[], type=lambda s: s.split(","), help="Metadata columns to order by"
     )
-    parser.add_argument("--outdir", type=Path, required=True)
     return parser.parse_args()
 
 
