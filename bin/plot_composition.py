@@ -38,19 +38,29 @@ def main() -> None:
 
     for rank in ladder:
         taxa = pl.read_csv(
-            args.projections / f"{rank}.tsv", separator="\t", schema_overrides={"taxon_id": pl.String, "taxon": pl.String}
+            args.projections / f"{rank}.tsv",
+            separator="\t",
+            schema_overrides={"taxon_id": pl.String, "taxon": pl.String},
         )
         bands = stack(taxa, residuals.filter(pl.col("rank") == rank), ladder, samples["sample"].to_list())
         for factor in args.factors or [None]:
-            name = f"{args.assignment.name}_{rank}" + (f"_by_{re.sub(r'[^\w-]+', '_', factor)}" if factor else "")
+            name = f"{args.assignment.name}_{rank}" + (
+                f"_by_{re.sub(r'[^\w-]+', '_', factor)}" if factor else ""
+            )
             draw(bands, samples, factor, f"{args.assignment.name}: {rank}", args.outdir / f"{name}.pdf")
 
 
 def stack(taxa: pl.DataFrame, residual: pl.DataFrame, ladder: list[str], samples: list[str]) -> list[Band]:
     """One row per band, bottom first, as (label, colour, hatch) and the share of each sample's reads."""
     # NCBI reuses names across kingdoms, so a repeated one carries its identifier
-    labelled = pl.when(pl.col("taxon").is_duplicated()).then(pl.format("{} ({})", "taxon", "taxon_id")).otherwise("taxon")
-    taxa = taxa.with_columns(label=labelled).sort(pl.sum_horizontal(samples), descending=True, maintain_order=True)
+    labelled = (
+        pl.when(pl.col("taxon").is_duplicated())
+        .then(pl.format("{} ({})", "taxon", "taxon_id"))
+        .otherwise("taxon")
+    )
+    taxa = taxa.with_columns(label=labelled).sort(
+        pl.sum_horizontal(samples), descending=True, maintain_order=True
+    )
     counts = taxa.select(samples).to_numpy()
 
     bands: list[Band] = [
@@ -83,8 +93,15 @@ def draw(bands: list[Band], samples: pl.DataFrame, factor: str | None, title: st
     bottom = np.zeros(len(order))
     for (label, colour, hatch), shares in bands:
         axis.bar(
-            range(len(order)), shares[order], bottom=bottom, width=0.8, label=label,
-            color=colour, hatch=hatch, edgecolor="white", linewidth=0.6,
+            range(len(order)),
+            shares[order],
+            bottom=bottom,
+            width=0.8,
+            label=label,
+            color=colour,
+            hatch=hatch,
+            edgecolor="white",
+            linewidth=0.6,
         )
         bottom += shares[order]
 
@@ -105,7 +122,9 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assignment", type=Path, help="Directory holding one Assignment")
     parser.add_argument("projections", type=Path, help="Directory written by project_ranks.py")
-    parser.add_argument("--factors", default=[], type=lambda s: s.split(","), help="Metadata columns to order by")
+    parser.add_argument(
+        "--factors", default=[], type=lambda s: s.split(","), help="Metadata columns to order by"
+    )
     parser.add_argument("--outdir", type=Path, required=True)
     return parser.parse_args()
 
