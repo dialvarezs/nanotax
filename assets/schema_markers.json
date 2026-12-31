@@ -39,7 +39,7 @@
                 "meta": ["min_qscore"]
             }
         },
-        "required": ["marker", "gene", "min_length", "max_length", "min_qscore"],
-        "uniqueEntries": ["marker"]
-    }
+        "required": ["marker", "gene", "min_length", "max_length", "min_qscore"]
+    },
+    "uniqueEntries": ["marker"]
 }

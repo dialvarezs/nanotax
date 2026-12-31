@@ -31,7 +31,7 @@
                 "errorMessage": "Path must be a directory holding an already-built reference"
             }
         },
-        "required": ["assigner", "name", "preset"],
-        "uniqueEntries": ["name"]
-    }
+        "required": ["assigner", "name", "preset"]
+    },
+    "uniqueEntries": ["name"]
 }
