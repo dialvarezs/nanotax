@@ -19,8 +19,9 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt  # noqa: E402
 
-# Neighbouring hues stay distinct under colour blindness; past the last one they repeat, hatched
-HUES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+# Under colour blindness, neighbouring hues stay distinct from each other and all of them from the greys.
+# Past the last one they repeat, hatched
+HUES = ["#8cc7f9", "#e8a687", "#a89beb", "#84a85d", "#f3c875", "#c67eb5", "#a0e3a6", "#c97f59"]
 OTHER_COLOUR = "#e3e3e3"
 UNASSIGNED_COLOUR = "#333333"
 TOP = 15
@@ -36,15 +37,15 @@ def main() -> None:
     samples = pl.read_csv(args.assignment / "samples.tsv", separator="\t", infer_schema=False)
     residuals = pl.read_csv(args.projections / "residual.tsv", separator="\t")
 
-    for rank in ladder:
+    for index, rank in enumerate(ladder, start=1):
         taxa = pl.read_csv(
-            args.projections / f"{rank}.tsv",
+            args.projections / f"{index}_{rank}.tsv",
             separator="\t",
             schema_overrides={"taxon_id": pl.String, "taxon": pl.String},
         )
         bands = stack(taxa, residuals.filter(pl.col("rank") == rank), ladder, samples["sample"].to_list())
         for factor in args.factors or [None]:
-            name = f"{args.assignment.name}_{rank}" + (
+            name = f"{args.assignment.name}_{index}_{rank}" + (
                 f"_by_{re.sub(r'[^\w-]+', '_', factor)}" if factor else ""
             )
             draw(bands, samples, factor, f"{args.assignment.name}: {rank}", args.outdir / f"{name}.pdf")

@@ -28,11 +28,11 @@ def main() -> None:
     )
 
     residuals = []
-    for rank in ladder:
+    for index, rank in enumerate(ladder, start=1):
         taxa = taxonomy.filter(pl.col("rank") == rank).select("feature_id", "taxon_id", "taxon")
         reached = counts.join(taxa, on="feature_id", validate="1:1")
         projected = reached.group_by("taxon_id", "taxon").agg(reads).sort("taxon_id")
-        projected.write_csv(args.outdir / f"{rank}.tsv", separator="\t", float_precision=1)
+        projected.write_csv(args.outdir / f"{index}_{rank}.tsv", separator="\t", float_precision=1)
 
         residual = stopped.join(taxa, on="feature_id", how="anti").group_by("resolved_rank").agg(reads)
         residuals.append(residual.sort("resolved_rank").insert_column(0, pl.lit(rank).alias("rank")))
