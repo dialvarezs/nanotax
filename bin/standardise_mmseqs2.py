@@ -10,25 +10,30 @@ import argparse
 import csv
 import json
 from collections import defaultdict
+from collections.abc import Collection, Iterator
 from pathlib import Path
 
 from assignment_tables import (
     UNASSIGNED,
+    LineageRow,
     identity_of,
     read_depths,
     sample_of,
     write_assignment,
 )
 
+# Taxa within the margin, and within the wider species margin
+type Candidates = tuple[frozenset[int], frozenset[int]]
 
-def main():
+
+def main() -> None:
     args = parse_arguments()
 
     groups, members = read_groups(args.taxon_groups)
     taxonomy = Taxonomy(args.lineages, args.ladder, groups)
     depths = read_depths(args.depths, args.marker)
 
-    counts = defaultdict(lambda: defaultdict(float))
+    counts: defaultdict[str, defaultdict[str, float]] = defaultdict(lambda: defaultdict(float))
     for path in args.hits:
         sample = sample_of(path, ".tsv")
         if sample not in depths:
@@ -54,22 +59,26 @@ def main():
     )
 
 
-def resolve(path, min_identity, margin, species_margin):
+def resolve(
+    path: Path, min_identity: float, margin: float, species_margin: float
+) -> defaultdict[Candidates, float]:
     # Counted per distinct candidate set so the common ancestor is not recomputed per read
-    counts = defaultdict(float)
+    counts: defaultdict[Candidates, float] = defaultdict(float)
     for _, hits in group_by_read(path, min_identity):
         best = max(bits for bits, _ in hits)
 
-        def within(m):
+        def within(m: float) -> frozenset[int]:
             return frozenset(taxid for bits, taxid in hits if bits >= (1.0 - m) * best)
 
         counts[(within(margin), within(species_margin))] += 1.0
     return counts
 
 
-def group_by_read(path, min_identity):
+def group_by_read(path: Path, min_identity: float) -> Iterator[tuple[str, list[tuple[float, int]]]]:
     """Gather each read's hits; MMseqs2 writes a query's alignments together, so the file is streamed."""
-    current, hits, seen = None, [], set()
+    current = ""
+    hits: list[tuple[float, int]] = []
+    seen: set[str] = set()
     with path.open() as handle:
         for row in csv.reader(handle, delimiter="\t"):
             # query, target, pident, bits, taxid: --format-output in conf/modules.config
@@ -94,23 +103,26 @@ def group_by_read(path, min_identity):
 
 
 class Taxonomy:
-    def __init__(self, path, ladder, groups):
+    def __init__(self, path: Path, ladder: list[str], groups: dict[str, str]) -> None:
         self.ladder = ladder
         self.groups = groups
         self.positions = {rank: index for index, rank in enumerate(ladder, start=1)}
-        self.parents, self.ranks, self.names = {}, {}, {}
+        self.parents: dict[int, int] = {}
+        self.ranks: dict[int, str] = {}
+        self.names: dict[int, str] = {}
         with path.open() as handle:
             for row in csv.DictReader(handle, delimiter="\t"):
                 taxid = int(row["taxon_id"])
                 self.parents[taxid] = int(row["parent_id"])
                 self.ranks[taxid] = row["rank"]
                 self.names[taxid] = row["taxon"]
-        self._lineages = {}
-        self._resolved = {}
+        self._lineages: dict[int, list[int]] = {}
+        self._resolved: dict[Candidates, int | None] = {}
 
-    def lineage(self, taxid):
+    def lineage(self, taxid: int) -> list[int]:
         if taxid not in self._lineages:
-            chain, seen = [], set()
+            chain: list[int] = []
+            seen: set[int] = set()
             current = taxid
             while current in self.parents and current not in seen:
                 chain.append(current)
@@ -121,7 +133,7 @@ class Taxonomy:
             self._lineages[taxid] = chain[::-1]
         return self._lineages[taxid]
 
-    def common_ancestor(self, taxids):
+    def common_ancestor(self, taxids: Collection[int]) -> int | None:
         # A candidate the taxonomy does not know (taxid 0) could sit anywhere, so no ancestor is safe
         if not taxids or any(t not in self.parents for t in taxids):
             return None
@@ -134,7 +146,7 @@ class Taxonomy:
             shared = shared[:length]
         return shared[-1] if shared else None
 
-    def feature_of(self, candidates, species_candidates):
+    def feature_of(self, candidates: frozenset[int], species_candidates: frozenset[int]) -> str:
         """Common ancestor of the candidates at the finest ladder rank.
         A Taxon Group member reports the group's id.
         """
@@ -142,7 +154,7 @@ class Taxonomy:
         if key not in self._resolved:
             taxid = self._nearest_named(self.common_ancestor(candidates))
             # Sibling species references differ by about 1%, and a poor one loses to its neighbour
-            if self.ranks.get(taxid) == "species":
+            if taxid is not None and self.ranks[taxid] == "species":
                 if self._nearest_named(self.common_ancestor(species_candidates)) != taxid:
                     taxid = self._nearest_named(self.lineage(taxid)[-2])
             self._resolved[key] = taxid
@@ -151,7 +163,7 @@ class Taxonomy:
             return UNASSIGNED
         return self.groups.get(str(taxid), str(taxid))
 
-    def _nearest_named(self, taxid):
+    def _nearest_named(self, taxid: int | None) -> int | None:
         """Nearest ancestor on the ladder, since NCBI has many rankless nodes."""
         if taxid is None:
             return None
@@ -160,13 +172,13 @@ class Taxonomy:
                 return ancestor
         return None
 
-    def rows_for(self, feature):
+    def rows_for(self, feature: str) -> list[LineageRow]:
         taxid = self._taxid_of(feature)
         if taxid is None:
             return []
-        rows = []
+        rows: list[LineageRow] = []
         for ancestor in self.lineage(taxid):
-            rank = self.ranks.get(ancestor)
+            rank = self.ranks[ancestor]
             if rank in self.positions:
                 name = self.groups.get(str(ancestor), self.names.get(ancestor, str(ancestor)))
                 label = self.names.get(ancestor, str(ancestor))
@@ -180,7 +192,7 @@ class Taxonomy:
                 )
         return rows
 
-    def _taxid_of(self, feature):
+    def _taxid_of(self, feature: str) -> int | None:
         if feature == UNASSIGNED:
             return None
         for synthetic, identifier in self.groups.items():
@@ -189,7 +201,7 @@ class Taxonomy:
         return int(feature) if feature.isdigit() else None
 
 
-def read_groups(path):
+def read_groups(path: Path | None) -> tuple[dict[str, str], dict[str, list[str]]]:
     """Map a reference's synthetic Taxon Group ids to group ids and members.
     Synthetic ids change on rebuild.
     """
@@ -202,7 +214,7 @@ def read_groups(path):
     )
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hits", type=Path, nargs="+", required=True, help="One <sample>.tsv per sample")
     parser.add_argument("--lineages", type=Path, required=True, help="The reference's taxonomy")

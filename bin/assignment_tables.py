@@ -1,13 +1,39 @@
 #!/usr/bin/env python3
 """Write the five files of an Assignment, shared by every assigner."""
 
+import argparse
 import csv
 import json
+from collections.abc import Collection, Mapping
+from pathlib import Path
+from typing import Any, TypedDict
 
 UNASSIGNED = "unassigned"
 
+# {feature: {sample: reads}}
+type Counts = Mapping[str, Mapping[str, float]]
 
-def write_assignment(outdir, counts, lineages, samples, depths, identity, metadata_path=None, reported=None):
+
+class LineageRow(TypedDict):
+    rank_index: int
+    rank: str
+    taxon_id: str
+    taxon: str
+
+
+type Lineages = Mapping[str, list[LineageRow]]
+
+
+def write_assignment(
+    outdir: Path,
+    counts: Counts,
+    lineages: Lineages,
+    samples: list[str],
+    depths: dict[str, float],
+    identity: dict[str, Any],
+    metadata_path: Path | None = None,
+    reported: Collection[str] | None = None,
+) -> None:
     """
     counts:   {feature: {sample: reads}}, without the unassigned row
     lineages: {feature: [{rank_index, rank, taxon_id, taxon}, ...]}, coarsest first
@@ -49,7 +75,7 @@ def write_assignment(outdir, counts, lineages, samples, depths, identity, metada
     (outdir / "assignment.json").write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
 
 
-def _write_abundance(path, counts, features, samples):
+def _write_abundance(path: Path, counts: Counts, features: list[str], samples: list[str]) -> None:
     with path.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["feature_id"] + samples)
@@ -57,7 +83,7 @@ def _write_abundance(path, counts, features, samples):
             writer.writerow([feature] + [f"{counts[feature].get(s, 0.0):.1f}" for s in samples])
 
 
-def _write_taxonomy(path, lineages, features):
+def _write_taxonomy(path: Path, lineages: Lineages, features: list[str]) -> None:
     with path.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["feature_id", "rank_index", "rank", "taxon_id", "taxon"])
@@ -66,7 +92,15 @@ def _write_taxonomy(path, lineages, features):
                 writer.writerow([feature, row["rank_index"], row["rank"], row["taxon_id"], row["taxon"]])
 
 
-def _write_coverage(path, counts, lineages, features, samples, depths, ladder):
+def _write_coverage(
+    path: Path,
+    counts: Counts,
+    lineages: Lineages,
+    features: list[str],
+    samples: list[str],
+    depths: dict[str, float],
+    ladder: list[str],
+) -> None:
     """Share of each sample's reads reaching each rank.
     Against reads, not assigned mass, so off-target shows.
     """
@@ -86,9 +120,10 @@ def _write_coverage(path, counts, lineages, features, samples, depths, ladder):
             writer.writerow([index, rank] + shares)
 
 
-def _write_samples(path, samples, metadata_path):
+def _write_samples(path: Path, samples: list[str], metadata_path: Path | None) -> None:
     """The metadata sheet unchanged; a sample with no row still appears, with empty values."""
-    described, columns = {}, []
+    described: dict[str, dict[str, str]] = {}
+    columns: list[str] = []
     if metadata_path and metadata_path.exists():
         with metadata_path.open(newline="") as handle:
             reader = csv.DictReader(handle)
@@ -102,7 +137,7 @@ def _write_samples(path, samples, metadata_path):
             writer.writerow([sample] + [row.get(c, "") for c in columns])
 
 
-def read_depths(path, marker):
+def read_depths(path: Path, marker: str) -> dict[str, float]:
     """Reads the assigner was given (not those surviving QC, which subsampling reduces)."""
     depths = {}
     with path.open(newline="") as handle:
@@ -112,13 +147,15 @@ def read_depths(path, marker):
     return depths
 
 
-def sample_of(path, suffix=".tsv"):
+def sample_of(path: Path, suffix: str = ".tsv") -> str:
     """Sample name from a per-sample file; the suffix is explicit because names may contain dots."""
     name = path.name
     return name[: -len(suffix)] if name.endswith(suffix) else name
 
 
-def identity_of(args, taxon_groups, manifest_path):
+def identity_of(
+    args: argparse.Namespace, taxon_groups: dict[str, list[str]], manifest_path: Path | None
+) -> dict[str, Any]:
     reference = json.loads(manifest_path.read_text()) if manifest_path else {}
     for field in ("scheme", "ladder"):
         if reference.get(field) and reference[field] != getattr(args, field):

@@ -3,9 +3,11 @@
 
 import argparse
 import csv
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 
 from assignment_tables import (
+    LineageRow,
     identity_of,
     read_depths,
     sample_of,
@@ -16,12 +18,14 @@ from assignment_tables import (
 NOT_PLACED = {"unmapped", "mapped_unclassified", "mapped_filtered"}
 
 
-def main():
+def main() -> None:
     args = parse_arguments()
 
     depths = read_depths(args.depths, args.marker)
     native = read_native_ids(args.taxonomy, args.ladder)
-    counts, lineages, described = {}, {}, {}
+    counts: dict[str, dict[str, float]] = {}
+    lineages: dict[str, list[LineageRow]] = {}
+    described: dict[str, str] = {}
 
     for path in args.reports:
         sample = sample_of(path, "_rel-abundance.tsv")
@@ -53,7 +57,7 @@ def main():
     )
 
 
-def read_report(path, ladder):
+def read_report(path: Path, ladder: list[str]) -> Iterator[tuple[str, float, str]]:
     """EMU's report rows for taxa. Unplaced rows are skipped as the writer derives unassigned from depth."""
     with path.open(newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
@@ -70,7 +74,7 @@ def read_report(path, ladder):
             yield row["tax_id"], float(row["estimated counts"]), ";".join(trim(shape(row)))
 
 
-def lineage_rows(lineage, ladder, native):
+def lineage_rows(lineage: str, ladder: list[str], native: dict[str, str]) -> list[LineageRow]:
     """Rank rows for a lineage.
     IDS are the database's, else the path (a bare name conflates same-named genera).
     """
@@ -81,7 +85,7 @@ def lineage_rows(lineage, ladder, native):
             f"({', '.join(ladder)}). The reference and the catalog disagree about its shape."
         )
 
-    rows = []
+    rows: list[LineageRow] = []
     for index, name in enumerate(names):
         if not name:
             continue
@@ -97,11 +101,11 @@ def lineage_rows(lineage, ladder, native):
     return rows
 
 
-def read_native_ids(taxonomy, ladder):
+def read_native_ids(taxonomy: Path | None, ladder: list[str]) -> dict[str, str]:
     """EMU's own identifier for every lineage its database describes."""
     if not taxonomy or not taxonomy.exists():
         return {}
-    native = {}
+    native: dict[str, str] = {}
     with taxonomy.open(newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         shape = lineage_shape(reader.fieldnames or [], ladder, taxonomy)
@@ -112,7 +116,9 @@ def read_native_ids(taxonomy, ladder):
     return native
 
 
-def lineage_shape(columns, ladder, where):
+def lineage_shape(
+    columns: Sequence[str], ladder: list[str], where: Path
+) -> Callable[[dict[str, str]], list[str]]:
     """Read a lineage from a single `lineage` column or one column per rank, ordered by the ladder."""
     if "lineage" in columns:
         return lambda row: [field.strip() for field in row["lineage"].split(";")]
@@ -125,7 +131,7 @@ def lineage_shape(columns, ladder, where):
     return lambda row: [(row[rank] or "").strip() for rank in ladder]
 
 
-def trim(fields):
+def trim(fields: Iterable[str]) -> list[str]:
     """Trailing empty fields are how EMU says an entry stops short of the finest rank."""
     fields = list(fields)
     while fields and not fields[-1]:
@@ -133,7 +139,7 @@ def trim(fields):
     return fields
 
 
-def binomial(names, index, ladder):
+def binomial(names: list[str], index: int, ladder: list[str]) -> str:
     """Prefix a bare species epithet with its genus."""
     name = names[index]
     if ladder[index] != "species" or "genus" not in ladder:
@@ -144,7 +150,7 @@ def binomial(names, index, ladder):
     return f"{genus} {name}"
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reports", type=Path, nargs="+", required=True, help="EMU abundance reports")
     parser.add_argument("--depths", type=Path, required=True, help="qc/depth.tsv")

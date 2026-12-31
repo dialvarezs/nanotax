@@ -6,11 +6,23 @@ import csv
 import json
 import shutil
 from pathlib import Path
+from typing import TypedDict
 
 NO_RANK = "no rank"
 
 
-def main():
+class Group(TypedDict):
+    name: str
+    taxon_ids: list[int]
+
+
+class Node(TypedDict):
+    parent: int
+    rank: str
+    rest: list[str]
+
+
+def main() -> None:
     args = parse_arguments()
 
     nodes = read_nodes(args.taxdump / "nodes.dmp")
@@ -22,8 +34,8 @@ def main():
     if groups:
         # Above every taxid the dump has ever used, live or retired
         next_taxid = max_taxid(args.taxdump, nodes) + 1
-        new_nodes = {}
-        new_names = []
+        new_nodes: dict[int, Node] = {}
+        new_names: list[tuple[int, str]] = []
         for group in groups:
             taxid = next_taxid
             next_taxid += 1
@@ -48,7 +60,13 @@ def main():
     args.mapping.write_text(json.dumps(mapping, indent=2, sort_keys=True) + "\n")
 
 
-def apply_group(group, taxid, nodes, new_nodes, new_names):
+def apply_group(
+    group: Group,
+    taxid: int,
+    nodes: dict[int, Node],
+    new_nodes: dict[int, Node],
+    new_names: list[tuple[int, str]],
+) -> None:
     """Insert one group as a node at the members' rank, with the members as rankless children."""
     members = group["taxon_ids"]
 
@@ -83,7 +101,7 @@ def apply_group(group, taxid, nodes, new_nodes, new_names):
         )
 
     # Inherits the parent's division and genetic code
-    new_nodes[taxid] = dict(nodes[parent], parent=parent, rank=rank)
+    new_nodes[taxid] = {**nodes[parent], "parent": parent, "rank": rank}
     new_names.append((taxid, group["name"]))
     for member in members:
         nodes[member] = {**nodes[member], "parent": taxid, "rank": NO_RANK}
@@ -91,7 +109,7 @@ def apply_group(group, taxid, nodes, new_nodes, new_names):
     nodes[taxid] = new_nodes[taxid]
 
 
-def max_taxid(taxdump, nodes):
+def max_taxid(taxdump: Path, nodes: dict[int, Node]) -> int:
     """The largest taxid the dump uses anywhere, including merged and deleted ones."""
     largest = max(nodes)
     for name in ("merged.dmp", "delnodes.dmp"):
@@ -105,9 +123,9 @@ def max_taxid(taxdump, nodes):
     return largest
 
 
-def read_nodes(path):
+def read_nodes(path: Path) -> dict[int, Node]:
     """Parent and rank, plus the remaining columns so a synthetic node can inherit them."""
-    nodes = {}
+    nodes: dict[int, Node] = {}
     with path.open() as handle:
         for line in handle:
             fields = line.split("\t|")
@@ -119,7 +137,7 @@ def read_nodes(path):
     return nodes
 
 
-def write_nodes(source, destination, nodes, new_nodes):
+def write_nodes(source: Path, destination: Path, nodes: dict[int, Node], new_nodes: dict[int, Node]) -> None:
     with source.open() as handle, destination.open("w") as out:
         for line in handle:
             fields = line.split("\t|")
@@ -133,14 +151,14 @@ def write_nodes(source, destination, nodes, new_nodes):
             out.write("\t|".join(fields))
 
 
-def write_names(source, destination, new_names):
+def write_names(source: Path, destination: Path, new_names: list[tuple[int, str]]) -> None:
     with source.open() as handle, destination.open("w") as out:
         shutil.copyfileobj(handle, out)
         for taxid, name in sorted(new_names):
             out.write(f"{taxid}\t|\t{name}\t|\t\t|\tscientific name\t|\n")
 
 
-def read_groups(path, gene, scheme):
+def read_groups(path: Path, gene: str, scheme: str) -> list[Group]:
     with path.open() as handle:
         return [
             {"name": row["name"], "taxon_ids": [int(t) for t in row["taxon_ids"].split(";")]}
@@ -149,7 +167,7 @@ def read_groups(path, gene, scheme):
         ]
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--taxdump", type=Path, required=True, help="NCBI taxonomy dump directory")
     parser.add_argument("--groups", type=Path, required=True, help="Taxon group table")

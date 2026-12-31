@@ -3,10 +3,11 @@
 
 import argparse
 import csv
+from collections.abc import Iterable
 from pathlib import Path
 
 
-def main():
+def main() -> None:
     args = parse_arguments()
 
     parents, ranks = read_nodes(args.taxdump / "nodes.dmp")
@@ -27,13 +28,13 @@ def main():
 
     print(
         f"{len(keep)} taxa reachable from {len(assigned)} the reference assigns,"
-        " plus {len(retired)} retired identifiers"
+        f" plus {len(retired)} retired identifiers"
     )
 
 
-def closure(taxids, parents):
+def closure(taxids: Iterable[int], parents: dict[int, int]) -> set[int]:
     """Every taxon named by a sequence, and everything above it up to the root."""
-    keep = set()
+    keep: set[int] = set()
     for taxid in taxids:
         current = taxid
         while current not in keep:
@@ -45,7 +46,7 @@ def closure(taxids, parents):
     return keep
 
 
-def read_merged(path):
+def read_merged(path: Path) -> dict[int, int]:
     """Retired taxids and what they became."""
     if not path.exists():
         return {}
@@ -58,9 +59,10 @@ def read_merged(path):
     return merged
 
 
-def read_assigned(mapping, parents, merged):
+def read_assigned(mapping: Path, parents: dict[int, int], merged: dict[int, int]) -> set[int]:
     """Taxa of the reference mapping, following merges: assigners report a retired taxon under its new id."""
-    assigned, unknown = set(), 0
+    assigned: set[int] = set()
+    unknown = 0
     with mapping.open() as handle:
         for line in handle:
             fields = line.split()
@@ -76,8 +78,9 @@ def read_assigned(mapping, parents, merged):
     return assigned
 
 
-def read_nodes(path):
-    parents, ranks = {}, {}
+def read_nodes(path: Path) -> tuple[dict[int, int], dict[int, str]]:
+    parents: dict[int, int] = {}
+    ranks: dict[int, str] = {}
     with path.open() as handle:
         for line in handle:
             fields = line.split("\t|")
@@ -87,7 +90,7 @@ def read_nodes(path):
     return parents, ranks
 
 
-def read_names(path, keep):
+def read_names(path: Path, keep: set[int]) -> dict[int, str]:
     """Scientific names only."""
     names = {}
     with path.open() as handle:
@@ -101,7 +104,7 @@ def read_names(path, keep):
     return names
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--taxdump", type=Path, required=True, help="NCBI taxonomy dump directory")
     parser.add_argument("--mapping", type=Path, required=True, help="Accession to taxon identifier")
