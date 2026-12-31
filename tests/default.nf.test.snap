@@ -2,6 +2,10 @@
     "-profile test": {
         "content": [
             {
+                "DIVERSITY_INDICES": {
+                    "polars": "2.2.0",
+                    "scipy": "1.18.1"
+                },
                 "EMU_ABUNDANCE": {
                     "emu": "v3.6.2"
                 },
@@ -19,6 +23,10 @@
                 },
                 "PROJECT_RANKS": {
                     "polars": "2.2.0"
+                },
+                "RAREFACTION": {
+                    "matplotlib": "3.11.2",
+                    "scipy": "1.18.1"
                 },
                 "REFERENCE_UNTAR": {
                     "untar": "1.35"
@@ -43,6 +51,24 @@
                 "assignments/16S-V1V9/emu-mini/abundance.tsv",
                 "assignments/16S-V1V9/emu-mini/assignment.json",
                 "assignments/16S-V1V9/emu-mini/coverage.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity",
+                "assignments/16S-V1V9/emu-mini/diversity/alpha.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/1_superkingdom.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/2_phylum.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/3_class.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/4_order.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/5_family.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/6_genus.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/beta/7_species.tsv",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_1_superkingdom_by_treatment.pdf",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_2_phylum_by_treatment.pdf",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_3_class_by_treatment.pdf",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_4_order_by_treatment.pdf",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_5_family_by_treatment.pdf",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_6_genus_by_treatment.pdf",
+                "assignments/16S-V1V9/emu-mini/diversity/rarefaction/emu-mini_7_species_by_treatment.pdf",
                 "assignments/16S-V1V9/emu-mini/figures",
                 "assignments/16S-V1V9/emu-mini/figures/emu-mini_1_superkingdom_by_treatment.pdf",
                 "assignments/16S-V1V9/emu-mini/figures/emu-mini_2_phylum_by_treatment.pdf",
@@ -66,6 +92,24 @@
                 "assignments/16S-V1V9/mmseqs-mini/abundance.tsv",
                 "assignments/16S-V1V9/mmseqs-mini/assignment.json",
                 "assignments/16S-V1V9/mmseqs-mini/coverage.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/alpha.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/1_domain.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/2_phylum.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/3_class.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/4_order.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/5_family.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/6_genus.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/beta/7_species.tsv",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_1_domain_by_treatment.pdf",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_2_phylum_by_treatment.pdf",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_3_class_by_treatment.pdf",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_4_order_by_treatment.pdf",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_5_family_by_treatment.pdf",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_6_genus_by_treatment.pdf",
+                "assignments/16S-V1V9/mmseqs-mini/diversity/rarefaction/mmseqs-mini_7_species_by_treatment.pdf",
                 "assignments/16S-V1V9/mmseqs-mini/figures",
                 "assignments/16S-V1V9/mmseqs-mini/figures/mmseqs-mini_1_domain_by_treatment.pdf",
                 "assignments/16S-V1V9/mmseqs-mini/figures/mmseqs-mini_2_phylum_by_treatment.pdf",
@@ -116,6 +160,14 @@
                 "abundance.tsv:md5,5b521d36e1a3704e51a8ddb46e5a2d9f",
                 "assignment.json:md5,661e29f8fe906224c99197bc3357ae34",
                 "coverage.tsv:md5,ffb052ad8ecae7d22fb053a002203b94",
+                "alpha.tsv:md5,6faeff524df1d60708d46c6ea457b1f6",
+                "1_superkingdom.tsv:md5,1820b6c20d0f578e80278dd73d7918b4",
+                "2_phylum.tsv:md5,f80c0e6b357692069efa3755a83b1516",
+                "3_class.tsv:md5,efbd6ca8006225a241be208742663f81",
+                "4_order.tsv:md5,1ff1456c4ac1c0955f7117a68ff08d5c",
+                "5_family.tsv:md5,a25c09f8a83897ce9f3d612fa877438f",
+                "6_genus.tsv:md5,a6bbdf0591ec6a48c419640d5fcc9431",
+                "7_species.tsv:md5,7b908ed1810eb329be6ed8672e4f5d9b",
                 "1_superkingdom.tsv:md5,99f20e401df5629344209789b9511275",
                 "2_phylum.tsv:md5,c2eb06480b87af8bfb02d4135594cdb2",
                 "3_class.tsv:md5,2890a375455853d2ce8cb77f5dca62ae",
@@ -129,6 +181,14 @@
                 "abundance.tsv:md5,9577c678046e7402d7a9fd79a1757ee6",
                 "assignment.json:md5,2cf9067625c8b999202fe4214aad73b6",
                 "coverage.tsv:md5,1352ad3222e4cb0466213fce982db2cb",
+                "alpha.tsv:md5,fb681a806f3b65af2b1459274cfdf547",
+                "1_domain.tsv:md5,1820b6c20d0f578e80278dd73d7918b4",
+                "2_phylum.tsv:md5,69aa834c6b6080294b88884f8717519e",
+                "3_class.tsv:md5,b7bedac33bfd58288bec0005da7d4bcd",
+                "4_order.tsv:md5,8a71604f16f876c5fb3925774c5da51a",
+                "5_family.tsv:md5,8a71604f16f876c5fb3925774c5da51a",
+                "6_genus.tsv:md5,0a57bc3ef3587a4e8ca92fb531f8111f",
+                "7_species.tsv:md5,0a57bc3ef3587a4e8ca92fb531f8111f",
                 "1_domain.tsv:md5,67fdf51d09bb63fb59e57ba426eccd34",
                 "2_phylum.tsv:md5,487db1e632515c501cff9400bbf98e20",
                 "3_class.tsv:md5,6921ecff624b2549bcf298214d5c38e7",
@@ -159,7 +219,7 @@
                 "P4_16S-V1V9_raw.stats:md5,ee42108d94b07b08ee62afce4a23074c"
             ]
         ],
-        "timestamp": "2026-12-31T03:27:17.562797167",
+        "timestamp": "2026-12-31T17:38:08.265846044",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

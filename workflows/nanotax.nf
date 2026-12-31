@@ -7,6 +7,7 @@ IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 
 include { BASECALLING            } from '../subworkflows/local/basecalling/main'
+include { DIVERSITY              } from '../subworkflows/local/diversity/main'
 include { PREPARE_REFERENCES     } from '../subworkflows/local/prepare_references/main'
 include { PROJECTION             } from '../subworkflows/local/projection/main'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control/main'
@@ -80,6 +81,8 @@ workflow NANOTAX {
 
     PROJECTION(TAXONOMIC_ASSIGNMENT.out.assignments, comparison_factors)
 
+    DIVERSITY(TAXONOMIC_ASSIGNMENT.out.assignments, PROJECTION.out.ranks, comparison_factors)
+
     ch_multiqc_files = QUALITY_CONTROL.out.reports
 
     //
@@ -139,18 +142,21 @@ workflow NANOTAX {
     )
 
     emit:
-    assignments = TAXONOMIC_ASSIGNMENT.out.assignments
-    projections = PROJECTION.out.projections
-    figures    = PROJECTION.out.figures
-    databases  = PREPARE_REFERENCES.out.published
-    provenance = PREPARE_REFERENCES.out.provenance.collectFile(
+    assignments     = TAXONOMIC_ASSIGNMENT.out.assignments
+    projections     = PROJECTION.out.ranks.mix(PROJECTION.out.residual)
+    figures         = PROJECTION.out.figures
+    diversity_alpha = DIVERSITY.out.alpha
+    diversity_beta  = DIVERSITY.out.beta
+    rarefaction     = DIVERSITY.out.rarefaction
+    databases       = PREPARE_REFERENCES.out.published
+    provenance      = PREPARE_REFERENCES.out.provenance.collectFile(
         name: 'references.tsv',
         seed: "assignment\tassigner\tpreset\tscheme\torigin\tversion\n",
         sort: true,
     )
-    qc_reads   = QUALITY_CONTROL.out.reads
-    qc_reports = QUALITY_CONTROL.out.reports
-    qc_depth   = ch_depths
-    multiqc    = MULTIQC.out.report.map { _meta, report -> report }
-    versions   = ch_collated_versions
+    qc_reads        = QUALITY_CONTROL.out.reads
+    qc_reports      = QUALITY_CONTROL.out.reports
+    qc_depth        = ch_depths
+    multiqc         = MULTIQC.out.report.map { _meta, report -> report }
+    versions        = ch_collated_versions
 }

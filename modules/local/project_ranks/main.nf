@@ -11,17 +11,18 @@ process PROJECT_RANKS {
     tuple val(meta), path(assignment)
 
     output:
-    tuple val(meta), path('projections'), emit: projections
+    tuple val(meta), path('[0-9]*.tsv', arity: '1..*'), emit: ranks
+    tuple val(meta), path('residual.tsv'), emit: residual
     tuple val("${task.process}"), val('polars'), eval("python -c 'import polars; print(polars.__version__)'"), topic: versions, emit: versions_polars
 
     script:
     """
-    project_ranks.py ${assignment} --outdir projections
+    project_ranks.py ${assignment}
     """
 
     stub:
     """
-    mkdir projections
-    printf 'rank\\tresolved_rank\\n' > projections/residual.tsv
+    printf 'taxon_id\\ttaxon\\n' > 1_domain.tsv
+    printf 'rank\\tresolved_rank\\n' > residual.tsv
     """
 }

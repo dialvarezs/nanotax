@@ -10,9 +10,10 @@ workflow PROJECTION {
 
     PROJECT_RANKS(ch_assignments)
 
-    PLOT_COMPOSITION(ch_assignments.join(PROJECT_RANKS.out.projections), factors)
+    PLOT_COMPOSITION(ch_assignments.join(PROJECT_RANKS.out.ranks).join(PROJECT_RANKS.out.residual), factors)
 
     emit:
-    projections = PROJECT_RANKS.out.projections // channel: [ val(meta), path(projections) ]
-    figures     = PLOT_COMPOSITION.out.figures  // channel: [ val(meta), path(figures) ]
+    ranks    = PROJECT_RANKS.out.ranks      // channel: [ val(meta), [ path(tsv) ] ], one table per rank
+    residual = PROJECT_RANKS.out.residual   // channel: [ val(meta), path(tsv) ]
+    figures  = PLOT_COMPOSITION.out.figures // channel: [ val(meta), [ path(pdf) ] ]
 }
